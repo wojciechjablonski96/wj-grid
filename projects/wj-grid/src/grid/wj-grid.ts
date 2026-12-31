@@ -56,7 +56,7 @@ import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter
 import type { WjGridColumnFilter } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/angular/wj-grid-intl';
-import { isSameRange } from '../core/logic/cell-range';
+import { type CellPlace, isSameRange } from '../core/logic/cell-range';
 import type { WjGridCellRange } from '../core/model/wj-grid-cell-range';
 import { CellSelection } from '../features/cell-selection/cell-selection';
 import type { CellDragPort } from '../core/contracts/range-drag-port';
@@ -288,7 +288,6 @@ let nextGridId = 0;
     './wj-grid-cell-range.scss',
     './wj-grid-cell-error.scss',
     './wj-grid-cell-changed.scss',
-    './wj-grid-cell-note.scss',
     './wj-grid-cell-flash.scss',
     './wj-grid-find-marks.scss',
     './wj-grid-sort.scss',
@@ -314,7 +313,7 @@ let nextGridId = 0;
     // handles take no presses.
     '[class.wj-grid-touch]': 'touchPointer()',
     // A finger held on a cell opens its menu, and must not mark its text (#278).
-    '[class.has-cell-menu]': 'cellMenu() !== false',
+    '[class.has-cell-menu]': 'hasMenuOfCells()',
     // Rows of given heights sit one after another in the body, cells top-aligned (#268); rows
     // sized by their content grow with it.
     '[class.variable-rows]': "rowLayout.mode() !== 'fixed'",
@@ -2158,7 +2157,7 @@ export class WjGrid<T = unknown> implements OnInit {
     host: this.host,
     isOn: this.rowEditing,
     focus: this.focus,
-    staysOpen: () => this.editing.staysOpen(),
+    staysOpen: () => this.editing.staysOpen() || this.notes.isOpen(),
     rows: this.rowModel.source,
     rowKey: (row) => this.rowKey(row),
     emit: (end) => {
@@ -2198,7 +2197,7 @@ export class WjGrid<T = unknown> implements OnInit {
     isFullWidth: (row) => this.fullWidthRows.isFullWidth(row),
     isTextLocked: computed(() => {
       const hasMovableCards = this.layout() === 'cards' && this.columnModel.cardsHaveHandle();
-      return this.touchPointer() && (this.cellMenu() !== false || hasMovableCards);
+      return this.touchPointer() && (this.hasMenuOfCells() || hasMovableCards);
     }),
     drawnRows: this.drawnRows,
     drawnColumns: this.drawnColumns,
@@ -2253,10 +2252,21 @@ export class WjGrid<T = unknown> implements OnInit {
     rowKey: (row) => this.rowKey(row),
   });
   /** The notes of `wj-grid-notes` (#892). @internal */
-  protected readonly notes = new NotePlaces<T>({
-    destroyRef: this.destroyRef,
-    rowKey: (row) => this.rowKey(row),
+  protected readonly notes = new NotePlaces(this.destroyRef, {
+    intl: this.intl,
+    announcer: this.announcer,
+    rowKey: (row: T) => this.rowKey(row),
+    allColumns: this.columnModel.allResolved,
+    rows: this.rowModel.source,
+    isFullWidth: (row: T) => this.fullWidthRows.isFullWidth(row),
+    cellAt: (place) => this.dataCellAt(place),
+    activeCell: () => (this.layout() === 'table' ? this.activeRowCell() : null),
+    focusCell: () => this.focus.focusActiveCell(),
   });
+  /** A cell may have a menu, by the app or for its note (#278, #892). @internal */
+  protected readonly hasMenuOfCells = computed(
+    () => this.cellMenu() !== false || this.notes.isOn(),
+  );
   /** The active cell, when it is one of a row: not of a header, a group or a full-width row. */
   private readonly activeRowCell = computed(() => {
     const active = this.focus.active();
@@ -2324,8 +2334,9 @@ export class WjGrid<T = unknown> implements OnInit {
     focus: this.focus,
     selection: this.marking,
     rowMarks: this.rowMarks,
-    commands: [this.editing, this.cellCommands, this.rowMoving],
+    commands: [this.editing, this.notes, this.cellCommands, this.rowMoving],
     rowCommands: this.rowMoving,
+    noteCommands: this.notes,
     isHandle: (column) => this.columnModel.resolved()[column]?.source.rowHandle === true,
     counts: this.rowModel.counts,
     rowAt: (index) => this.rowWithCellsAt(index),
@@ -2362,6 +2373,7 @@ export class WjGrid<T = unknown> implements OnInit {
     focus: this.focus,
     headerMenu: this.menu,
     cellMenu: this.cellMenuState,
+    notes: this.notes,
     editing: this.editing,
     resizing: this.resizing,
     gapRows: this.gapRows,
@@ -2734,7 +2746,7 @@ export class WjGrid<T = unknown> implements OnInit {
       quickFilter: this.quickFiltering,
       combinedFilter: this.combinedFiltering,
       find: this.find,
-      notes: this.notes,
+      notes: this.notes.port,
       status: this.status,
       panel: this.panel,
     });
@@ -3452,6 +3464,13 @@ export class WjGrid<T = unknown> implements OnInit {
     const place = placeOf(logicalRow, this.rowModel.counts());
     const item = place.section === 'data' ? this.rowModel.items()[place.index] : undefined;
     return item !== undefined && this.isFullWidthItem(item);
+  }
+
+  /** The cell of a data row at a place of the page. */
+  private dataCellAt(place: CellPlace) {
+    const column = this.columnModel.resolved()[place.column];
+    const row = this.rowWithCellsAt(place.row);
+    return column && row !== null ? { column, row, section: 'data' as const } : null;
   }
 
   /** The row at an index, when it has cells to read and write. */

@@ -1,0 +1,9 @@
+<wj-grid
+  #grid
+  growWithRows
+  ariaLabel="People"
+  [columns]="columns"
+  [rows]="people"
+  [rowId]="personId"
+/>
+<wj-grid-notes editable [for]="grid" [notes]="notes()" (noteChange)="write($event)" />

@@ -119,6 +119,26 @@ export interface WjGridTexts {
   readonly cellNote: (note: string) => string;
   /** The mark of a row header with a note, whose name is read at each row. */
   readonly cellHasNote: string;
+  /** The menu item for a cell without a note. */
+  readonly addNote: string;
+  /** The menu item for a note that can be changed. */
+  readonly editNote: string;
+  /** The menu item for a note that can only be read. */
+  readonly showNote: string;
+  /** The menu item, and the button of the dialog, that delete a note. */
+  readonly deleteNote: string;
+  /** The key that opens a note, as the hint of those items: "Shift+F2". */
+  readonly noteKey: string;
+  /** The label of the field of a note. */
+  readonly noteLabel: string;
+  /** The button that saves a note; the one beside it is `filterCancel`. */
+  readonly noteSave: string;
+  /** The button of a note that can only be read. */
+  readonly noteClose: string;
+  /** In the dialog of a note, after the first Escape on a text that is not saved. */
+  readonly noteNotSaved: string;
+  /** Announced when a note was written or deleted: the app has still to show it. */
+  readonly noteSent: string;
   /** Items of that menu, on the marked cells. */
   readonly copyCells: string;
   /** The item that pastes from the first marked cell. */

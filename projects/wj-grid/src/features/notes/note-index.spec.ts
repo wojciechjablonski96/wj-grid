@@ -1,8 +1,9 @@
 import type { WjGridNote } from '../../core/model/wj-grid-note';
-import { noteIndexOf } from './note-index';
+import { noteIndexOf, wholeTextOf } from './note-index';
 
 function noteIn(notes: readonly WjGridNote[], rowKey: unknown, columnId = 'name'): string | null {
-  return noteIndexOf(notes).get(rowKey)?.get(columnId) ?? null;
+  const note = noteIndexOf(notes).get(rowKey)?.get(columnId);
+  return note ? wholeTextOf(note) : null;
 }
 
 describe('noteIndexOf (#892, D2)', () => {

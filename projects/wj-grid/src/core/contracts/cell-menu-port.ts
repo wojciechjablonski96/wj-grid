@@ -35,6 +35,8 @@ export interface CellMenuPort<T> {
   readonly commands: readonly CellMenuCommands[];
   /** Those among them that are about the row, the only ones of a card or a handle (#289, D7). */
   readonly rowCommands: CellMenuCommands;
+  /** Those about the note of the cell, which are there without `cellMenu` too (#892, D7). */
+  readonly noteCommands: CellMenuCommands;
   /** Whether a shown column has the handles of the rows. */
   isHandle(column: number): boolean;
   readonly counts: Signal<RowCounts>;

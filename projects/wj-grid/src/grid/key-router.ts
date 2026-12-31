@@ -18,6 +18,8 @@ export interface KeyRouterDeps {
     edited(): object | null;
     onFieldKey(event: KeyboardEvent): void;
   };
+  /** Shift+F2 (#892); before editing, whose keys are for the same cell. */
+  readonly notes: KeyHandler;
   readonly headerMenu: KeyHandler;
   /** Enter on the handle of a row (#289); before what takes Enter on a cell. */
   readonly rowMoving: KeyHandler;
@@ -70,6 +72,7 @@ export class KeyRouter {
       deps.rowMoving,
       deps.treeToggle,
       deps.rowDetailToggle,
+      deps.notes,
       deps.editing,
       deps.resizing,
       deps.gapRows,

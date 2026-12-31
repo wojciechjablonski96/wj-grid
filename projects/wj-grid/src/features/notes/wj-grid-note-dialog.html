@@ -1,0 +1,44 @@
+<dialog
+  #dialog
+  class="dialog"
+  tabindex="-1"
+  [attr.aria-labelledby]="`${id}-title`"
+  (cancel)="onCancel($event)"
+  (close)="onClose()"
+  (keydown)="onKeydown($event)"
+>
+  <form class="form" novalidate (submit)="onSubmit($event)">
+    <h2 class="title" [id]="`${id}-title`">{{ note().name }}</h2>
+    <div class="body">
+      <label [attr.for]="`${id}-field`">{{ texts().noteLabel }}</label>
+      <textarea
+        #field
+        class="field"
+        rows="5"
+        [id]="`${id}-field`"
+        [attr.aria-describedby]="note().byline ? `${id}-byline` : null"
+        [readOnly]="!note().canEdit"
+        [value]="note().text ?? ''"
+        (input)="isWarned.set(false)"
+        (keydown)="onFieldKeydown($event)"
+      ></textarea>
+      @if (note().byline) {
+        <p class="byline" [id]="`${id}-byline`">{{ note().byline }}</p>
+      }
+      <p #status class="status" role="status">{{ isWarned() ? texts().noteNotSaved : '' }}</p>
+    </div>
+    <div class="actions">
+      @if (note().canEdit) {
+        @if (note().text !== null) {
+          <button type="button" class="action delete" (click)="delete()">
+            {{ texts().deleteNote }}
+          </button>
+        }
+        <button type="button" class="action" (click)="cancel()">{{ texts().filterCancel }}</button>
+        <button type="submit" class="action main">{{ texts().noteSave }}</button>
+      } @else {
+        <button type="button" class="action" (click)="cancel()">{{ texts().noteClose }}</button>
+      }
+    </div>
+  </form>
+</dialog>

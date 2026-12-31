@@ -1,1 +1,9 @@
-<!-- The grid draws the notes: nothing is here. -->
+<!-- The grid draws the notes. A list, for a note opened by `noteChange` to have a dialog of its own. -->
+@for (note of opened(); track note) {
+  <wj-grid-note-dialog
+    [port]="note.port"
+    [note]="note"
+    (saved)="onSaved(note, $event)"
+    (closed)="drop(note)"
+  />
+}

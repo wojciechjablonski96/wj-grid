@@ -80,6 +80,7 @@ function setUp(
     rowMoving: handler('rowMoving', calls, options.outcomes?.rowMoving),
     treeToggle: handler('treeToggle', calls, options.outcomes?.treeToggle),
     rowDetailToggle: handler('rowDetail', calls),
+    notes: handler('notes', calls),
     editing: {
       ...handler('editing', calls, options.outcomes?.editing),
       edited: () => (options.editing ? {} : null),
@@ -195,6 +196,7 @@ describe('KeyRouter', () => {
       'rowMoving',
       'treeToggle',
       'rowDetail',
+      'notes',
       'editing',
       'resizing',
       'gapRows',
@@ -224,6 +226,7 @@ describe('KeyRouter', () => {
       'rowMoving',
       'treeToggle',
       'rowDetail',
+      'notes',
       'editing',
       'resizing',
     ]);

@@ -1,4 +1,4 @@
-import { Component, signal, type Type } from '@angular/core';
+import { Component, signal, type Type, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   WjGrid,
@@ -7,6 +7,7 @@ import {
   type WjGridFilters,
   WjGridFind,
   type WjGridLazyChildren,
+  WjGridNotes,
   WjGridPaginator,
   WjGridQuickFilter,
   WjGridRowDetail,
@@ -320,6 +321,32 @@ class StateScene extends Scene {
 })
 class SortedCardsScene extends Scene {}
 
+@Component({
+  imports: [WjGrid, WjGridNotes],
+  template: `
+    <wj-grid
+      #grid
+      ariaLabel="People"
+      style="width: 40rem; height: 32rem"
+      [columns]="columns"
+      [rowId]="rowId"
+      [rows]="rows"
+    />
+    <wj-grid-notes #writer editable [for]="grid" [notes]="notes" />
+  `,
+})
+class NotesScene extends Scene {
+  readonly writer = viewChild.required('writer', { read: WjGridNotes });
+  readonly notes = [{ rowKey: 1, columnId: 'city', text: 'Moved in May', byline: 'Greta, 4 May' }];
+}
+
+/** A note with a text that is not saved, after the first Escape. */
+async function openNote(scene: Scene): Promise<void> {
+  (scene as NotesScene).writer().open({ rowKey: 1, columnId: 'city' });
+  await settle();
+  await press('x{Escape}');
+}
+
 /** The cell of the first row of data in the column of ages. */
 const firstAge = (): HTMLElement =>
   gridElement().querySelector<HTMLElement>('.sizer .row [data-col="3"]')!;
@@ -444,6 +471,12 @@ const PARTS: readonly Part[] = [
       'wj-grid-paginator button',
       'wj-grid-side-panel .filters button',
     ],
+  },
+  {
+    name: 'a note',
+    scene: NotesScene,
+    prepare: openNote,
+    shows: ['dialog[open] textarea', 'dialog[open] .byline', 'dialog[open] .status:not(:empty)'],
   },
   { name: 'no rows', scene: StateScene, shows: ['.state [wjGridEmpty]'], hasTargets: false },
   {

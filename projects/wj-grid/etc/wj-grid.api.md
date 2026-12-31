@@ -861,6 +861,12 @@ export interface WjGridNote extends WjGridNotePlace {
 }
 
 // @public
+export interface WjGridNoteChange extends WjGridNotePlace {
+    readonly previous: string | null;
+    readonly text: string | null;
+}
+
+// @public
 export interface WjGridNotePlace {
     readonly columnId: string;
     readonly rowKey: unknown;
@@ -868,10 +874,13 @@ export interface WjGridNotePlace {
 
 // @public
 export class WjGridNotes implements OnChanges, OnDestroy {
+    readonly editable: InputSignalWithTransform<boolean | ((place: WjGridNotePlace) => boolean), string | boolean | ((place: WjGridNotePlace) => boolean)>;
     readonly for: InputSignal<object>;
     ngOnChanges(changes: SimpleChanges): void;
     ngOnDestroy(): void;
+    readonly noteChange: OutputEmitterRef<WjGridNoteChange>;
     readonly notes: InputSignal<readonly WjGridNote[]>;
+    open(place: WjGridNotePlace): boolean;
     // (undocumented)
     static ɵcmp: i0.ɵɵComponentDeclaration<WjGridNotes, "wj-grid-notes", never, {
         "for": {
@@ -884,7 +893,14 @@ export class WjGridNotes implements OnChanges, OnDestroy {
             "required": true;
             "isSignal": true;
         };
-    }, {}, never, never, true, never>;
+        "editable": {
+            "alias": "editable";
+            "required": false;
+            "isSignal": true;
+        };
+    }, {
+        "noteChange": "noteChange";
+    }, never, never, true, never>;
     // (undocumented)
     static ɵfac: i0.ɵɵFactoryDeclaration<WjGridNotes, never>;
 }
@@ -1280,6 +1296,7 @@ export type WjGridTextOperator = 'contains' | 'notContains' | 'startsWith' | 'en
 
 // @public
 export interface WjGridTexts {
+    readonly addNote: string;
     readonly allGroupsShown: string;
     readonly allRowsShown: string;
     readonly cellChanged: string;
@@ -1336,7 +1353,9 @@ export interface WjGridTexts {
     readonly combinedFilterTitle: string;
     readonly combinedFilterWithoutEffect: (count: number) => string;
     readonly copyCells: string;
+    readonly deleteNote: string;
     readonly editCell: string;
+    readonly editNote: string;
     readonly fillDown: string;
     readonly filterAddCondition: string;
     readonly filterAll: string;
@@ -1449,6 +1468,12 @@ export interface WjGridTexts {
     readonly notAnOption: string;
     readonly notANumber: string;
     readonly notCopied: string;
+    readonly noteClose: string;
+    readonly noteKey: string;
+    readonly noteLabel: string;
+    readonly noteNotSaved: string;
+    readonly noteSave: string;
+    readonly noteSent: string;
     readonly notGrouped: string;
     readonly nothingPasted: string;
     readonly nothingToRedo: string;
@@ -1514,6 +1539,7 @@ export interface WjGridTexts {
     readonly selectRowGroup: (value: string) => string;
     readonly showMore: (count: number) => string;
     readonly showMoreOfGroup: string;
+    readonly showNote: string;
     readonly sidePanel: string;
     readonly sortAscending: string;
     readonly sortBy: string;

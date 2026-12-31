@@ -6,7 +6,7 @@ export { WjGridCombinedFilterBar } from './features/filtering/wj-grid-combined-f
 export { WjGridQuickFilter } from './features/filtering/wj-grid-quick-filter';
 export { WjGridFind } from './features/find/wj-grid-find';
 export { WjGridNotes } from './features/notes/wj-grid-notes';
-export type { WjGridNote, WjGridNotePlace } from './core/model/wj-grid-note';
+export type { WjGridNote, WjGridNoteChange, WjGridNotePlace } from './core/model/wj-grid-note';
 export { WjGridSidePanel } from './features/side-panel/wj-grid-side-panel';
 export { WjGridStatusBar } from './features/status-bar/wj-grid-status-bar';
 export { WjGridSortControl } from './features/sorting/wj-grid-sort-control';
