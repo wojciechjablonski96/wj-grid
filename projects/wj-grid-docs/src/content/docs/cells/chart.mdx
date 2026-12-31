@@ -23,18 +23,20 @@ Drag over some months, or press Shift and the arrow keys. Point at the chart to 
 <wj-grid-chart [for]="grid" />
 ```
 
-It takes no room until it is open. To open it from a button of yours, or from the start as here, bind `[(open)]`. `[(type)]` is the kind: `columns`, `bars`, `lines` or `pie`.
+It takes no room until it is open. To have it open from the start, as here, set `[open]="true"`. To open it from a button of yours, bind `[(open)]`: your value changes too when people close it. `[(type)]` is the kind: `columns`, `bars`, `lines` or `pie`.
 
 ## What is drawn
 
 | In the grid | In the chart |
 | :-- | :-- |
-| The column with `rowHeader`, marked or not | the names of the rows |
+| The first shown column with `rowHeader`, marked or not | the names of the rows |
 | A marked column of numbers | drawn |
-| A marked column with texts or dates | left out |
+| A marked column of texts or dates | left out |
 | A blank cell | a gap, never a zero |
 
-The longer side is on the axis: here the months, as they are more than the cities. "Swap rows and columns" turns it round.
+Without a `rowHeader`, the first marked column of texts or dates has the names. Without that, the rows are 1, 2, 3.
+
+The longer side of what is marked is on the axis: the months, with more months than cities. With as many of each it is the rows. "Swap rows and columns" turns it round.
 
 A column of numbers that are no amounts, such as years or codes, would be drawn too. Make it the `rowHeader`, or give it a `value` that is a text.
 
@@ -45,11 +47,12 @@ All the series share one scale. So mark prices or pieces, not both.
 - An edit, or a new value, is in the chart at once or half a second later.
 - A row that is deleted or filtered out leaves the chart, which says how many are gone. It is back when the filter goes.
 - A sort does not move what is drawn. Mark the cells again for the new order.
-- What is only out of sight stays: a row on another page or in a closed group, a hidden column.
+- What is only out of sight stays: a row on another page of the grid or in a closed group, a hidden column.
+- With the [rows of a server](../../data/server/), those of a page that is not loaded leave the chart, and come back with it.
 
 ## Groups and pivots
 
-The rows of [groups](../../rows/group/) and of a [pivot](../../rows/pivot/) can be marked too, and give their totals. When the parts of a total are marked with it, only the parts are drawn, so nothing counts twice. In a [tree](../../rows/tree/) parents and children are all drawn.
+The rows of [groups](../../rows/group/) and of a [pivot](../../rows/pivot/) can be marked too. Their names are their values, and their numbers the totals: a column without an `aggregate` has a gap there. A total is left out when any of its parts is marked too, so nothing counts twice. In a [tree](../../rows/tree/) parents and children are all drawn.
 
 ## A pie
 
@@ -57,7 +60,7 @@ A pie has the parts of one series: the five largest and the others together, whe
 
 ## The values
 
-"Table" shows the numbers in place of the drawing, as their cells write them. It is the way to read them by keyboard and with a screen reader. "Save as picture" makes a PNG file with the title and the legend; `fileName` is its name.
+"Table" shows the numbers in place of the drawing, as their cells write them. It is the way to read them by keyboard and with a screen reader. Escape closes the chart, and the focus goes back to the grid. "Save as picture" makes a PNG file with the title and the legend; `fileName` is its name.
 
 ## Size, colours and words
 
@@ -68,8 +71,9 @@ A pie has the parts of one series: the five largest and the others together, whe
 
 ## Limits
 
-- Six series are drawn at most, and as many places as there is room for. The chart says how many are missing. The table has up to 1,000 places and 100 series.
+- Six series are drawn at most, and as many places as there is room for; of bars, which scroll, 50. The chart says how many are missing. The table has up to 1,000 places and 100 series.
 - Each grid has one chart.
+- [Cards](../../rows/cards/) and pinned rows have no cells to mark.
 - The chart is not in the [saved state](../../out/state/), nor in [files](../../out/files/).
 - A pivot without fields in "Rows" is one line of totals, which cannot be marked.
 - For a chart of another library use [`(cellRangeChange)`](../../cells/select/), which says which cells are marked. It does not say it of groups.
