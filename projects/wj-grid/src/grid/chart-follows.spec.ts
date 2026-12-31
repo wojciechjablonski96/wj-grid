@@ -174,6 +174,7 @@ describe('a chart beside other grids (#891)', () => {
   });
 
   it('is one: a second one stays empty', async () => {
+    fakeClock();
     const warn = vi.spyOn(console, 'warn').mockReturnValue();
     const { host } = await showChart();
     host.hasChart.set(false);
@@ -192,7 +193,10 @@ describe('a chart beside other grids (#891)', () => {
     );
     host.open.set(true);
     await settle();
-    expect(document.querySelectorAll('wj-grid-chart .legend')).toHaveLength(0);
+    await pass(1000);
+    const [ignored, drawn] = document.querySelectorAll('wj-grid-chart');
+    expect(ignored.querySelector('.legend')).toBeNull();
+    expect(drawn.querySelector('.legend')).not.toBeNull();
   });
 
   it('keeps the columns of a year that is closed later', async () => {

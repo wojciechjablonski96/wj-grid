@@ -95,6 +95,7 @@ export default defineConfig({
             'cells/span-rows',
             'cells/span-columns',
             'cells/select',
+            'cells/chart',
             'cells/copy',
             'cells/color',
             'cells/menu',

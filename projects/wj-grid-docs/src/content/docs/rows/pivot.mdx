@@ -56,6 +56,10 @@ If your app has its own controls, write `groupBy` and `pivot`, and hide the pane
 
 `pivot` is in the [state of the grid](../../out/state/), to save with a view.
 
+## As a chart
+
+With [`wj-grid-chart`](../../cells/chart/) next to the grid, people mark cells of the pivot and see them as columns, bars, lines or a pie. Totals that are marked with their parts are left out. A pivot without fields in “Rows” is one line of totals, which cannot be marked.
+
 ## Too many columns
 
 A column with a different value in each row, such as a name, would make thousands of columns. Beyond 200, only the totals of the rows are there, and the panel says why. `[maxColumns]` changes the limit, and `(tooManyColumns)` gives your app the number there would be.
