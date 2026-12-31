@@ -84,7 +84,7 @@ function drawingXml(notes: readonly PlacedNote[]): string {
     `<v:shapetype id="${TEXT_BOX}" coordsize="21600,21600" o:spt="202" `,
     'path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/>',
     '<v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>',
-    ...notes.map(boxXml),
+    ...notes.map((note, index) => boxXml(note, index)),
     '</xml>',
   ].join('');
 }
