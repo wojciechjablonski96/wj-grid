@@ -17,6 +17,7 @@ import {
   drawnChart,
   fakeClock,
   legend,
+  legendHeading,
   markCells,
   pass,
   sentences,
@@ -202,14 +203,12 @@ describe('a chart beside other grids (#891)', () => {
     await chartBeside(host.grid());
     await markCells([0, 1], [1, 2]);
     await pass(100);
-    const drawn = [chart().querySelector('.shared')?.textContent, legend(), drawingLabel()];
+    const drawn = [legendHeading(), legend(), drawingLabel()];
     expect(drawn[1]).toHaveLength(2);
     host.openColumnGroups.set({ 'pivot:[["year","2025"]]': false });
     await settle();
     await pass(1000);
-    expect([chart().querySelector('.shared')?.textContent, legend(), drawingLabel()]).toEqual(
-      drawn,
-    );
+    expect([legendHeading(), legend(), drawingLabel()]).toEqual(drawn);
   });
 
   it('leaves out the rows of a page of a server that is not loaded', async () => {

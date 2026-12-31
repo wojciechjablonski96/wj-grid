@@ -14,9 +14,25 @@ export interface WjGridChartTexts {
   readonly swap: string;
   /** The button that shows the values in place of the drawing. */
   readonly table: string;
+  /** The button that saves the drawing, with its title and its legend. */
+  readonly save: string;
+  /** The browser made no file of it. */
+  readonly pictureFailed: string;
+  /** The name of the button that closes the chart. */
   readonly close: string;
   /** In place of the chart, when no marked cell has a number. */
   readonly empty: string;
+  /** In place of a pie that cannot be drawn. */
+  readonly noPie: {
+    readonly series: (count: number) => string;
+    /** A formula has no value. */
+    readonly wrong: string;
+    readonly negative: string;
+    /** No number is over zero. */
+    readonly nothing: string;
+  };
+  /** The parts of a pie that are put together, when they are more than the colours. */
+  readonly other: string;
   /** There are more series than colours: "6 of 9 series are shown." */
   readonly seriesShown: (shown: number, count: number) => string;
   /** There is no room for all: "The first 40 of 300 are shown." */
@@ -48,11 +64,20 @@ export const WJ_GRID_CHART_EN: WjGridChartTexts = {
   chartOfCells: 'Chart of these cells',
   title: 'Chart of the marked cells',
   kind: 'Kind',
-  kinds: { columns: 'Columns', bars: 'Bars' },
+  kinds: { columns: 'Columns', bars: 'Bars', lines: 'Lines', pie: 'Pie' },
   swap: 'Swap rows and columns',
   table: 'Table',
+  save: 'Save as picture',
+  pictureFailed: 'The picture could not be made.',
   close: 'Close',
   empty: 'Mark cells with numbers to see them here.',
+  noPie: {
+    series: (count) => `A pie shows one series, and there are ${count}.`,
+    wrong: 'A pie needs every value, and a formula is wrong.',
+    negative: 'A pie cannot show negative numbers.',
+    nothing: 'A pie needs a number over zero.',
+  },
+  other: 'Other',
   seriesShown: (shown, count) => `${shown} of ${count} series are shown.`,
   placesShown: (shown, count) =>
     shown === 1
@@ -77,11 +102,20 @@ export const WJ_GRID_CHART_IT: WjGridChartTexts = {
   chartOfCells: 'Grafico di queste celle',
   title: 'Grafico delle celle evidenziate',
   kind: 'Tipo',
-  kinds: { columns: 'Colonne', bars: 'Barre' },
+  kinds: { columns: 'Colonne', bars: 'Barre', lines: 'Linee', pie: 'Torta' },
   swap: 'Scambia righe e colonne',
   table: 'Tabella',
+  save: 'Salva come immagine',
+  pictureFailed: "Non è stato possibile creare l'immagine.",
   close: 'Chiudi',
   empty: 'Evidenzia celle con numeri per vederle qui.',
+  noPie: {
+    series: (count) => `Una torta mostra una sola serie, e qui sono ${count}.`,
+    wrong: 'A una torta servono tutti i valori, e una formula è errata.',
+    negative: 'Una torta non può mostrare numeri negativi.',
+    nothing: 'A una torta serve un numero maggiore di zero.',
+  },
+  other: 'Altro',
   seriesShown: (shown, count) => `Sono mostrate ${shown} serie su ${count}.`,
   placesShown: (shown, count) =>
     shown === 1

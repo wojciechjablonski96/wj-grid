@@ -1,6 +1,7 @@
 import type { WjGridChartTexts } from '../../core/i18n/chart-texts';
 import { type ChartData, drawnSeries } from '../../core/logic/chart-data';
-import type { ChartName } from '../../core/logic/chart-names';
+import { inWords } from '../../core/logic/chart-names';
+import { whyNoPie } from '../../core/logic/chart-pie';
 import type { ChartPlan } from '../../core/logic/chart-plan';
 
 /* What a chart says in words (#891, D11, D16 and D17). */
@@ -26,13 +27,18 @@ export interface ChartTableRow {
   readonly texts: readonly string[];
 }
 
-export function inWords(name: ChartName): string {
-  return name.join(', ');
-}
-
 /** Whether there is a number to draw. */
 export function hasNumbers(data: ChartData | null): data is ChartData {
   return !!data && data.placeCount > 0 && data.series.length > 0;
+}
+
+/** Why the data has no pie; `null` when it has one. */
+export function noPieInWords(data: ChartData, { noPie }: WjGridChartTexts): string | null {
+  const reason = whyNoPie(data);
+  if (reason === 'series') {
+    return noPie.series(data.series.length);
+  }
+  return reason && noPie[reason];
 }
 
 /** The first `places` that are drawn in words, for those who do not see them. */

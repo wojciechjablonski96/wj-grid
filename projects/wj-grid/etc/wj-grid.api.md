@@ -23,6 +23,12 @@ export const WJ_GRID_CALCULATED_EN: WjGridCalculatedTexts;
 export const WJ_GRID_CALCULATED_IT: WjGridCalculatedTexts;
 
 // @public
+export const WJ_GRID_CHART_EN: WjGridChartTexts;
+
+// @public
+export const WJ_GRID_CHART_IT: WjGridChartTexts;
+
+// @public
 export const WJ_GRID_EN: WjGridTextSet;
 
 // @public
@@ -621,6 +627,96 @@ export interface WjGridCellsChange<T> {
 
 // @public
 export function wjGridChangeRows<T>(rows: readonly T[], changes: WjGridRowChanges<T>): readonly T[];
+
+// @public
+export class WjGridChart implements OnChanges, OnDestroy {
+    constructor();
+    readonly fileName: InputSignal<string>;
+    readonly for: InputSignal<object>;
+    readonly label: InputSignal<string | undefined>;
+    ngOnChanges(changes: SimpleChanges): void;
+    ngOnDestroy(): void;
+    readonly open: ModelSignal<boolean>;
+    readonly texts: InputSignal<WjGridChartTexts>;
+    readonly type: ModelSignal<WjGridChartType>;
+    // (undocumented)
+    static ɵcmp: i0.ɵɵComponentDeclaration<WjGridChart, "wj-grid-chart", never, {
+        "for": {
+            "alias": "for";
+            "required": true;
+            "isSignal": true;
+        };
+        "open": {
+            "alias": "open";
+            "required": false;
+            "isSignal": true;
+        };
+        "type": {
+            "alias": "type";
+            "required": false;
+            "isSignal": true;
+        };
+        "label": {
+            "alias": "label";
+            "required": false;
+            "isSignal": true;
+        };
+        "fileName": {
+            "alias": "fileName";
+            "required": false;
+            "isSignal": true;
+        };
+        "texts": {
+            "alias": "texts";
+            "required": false;
+            "isSignal": true;
+        };
+    }, {
+        "open": "openChange";
+        "type": "typeChange";
+    }, never, never, true, never>;
+    // (undocumented)
+    static ɵfac: i0.ɵɵFactoryDeclaration<WjGridChart, never>;
+}
+
+// @public
+export interface WjGridChartTexts {
+    readonly chartOfCells: string;
+    readonly close: string;
+    readonly drawing: string;
+    readonly drawingInWords: (drawing: {
+        readonly kind: string;
+        readonly series: readonly string[];
+        readonly count: number;
+        readonly first: string;
+        readonly last: string;
+    }) => string;
+    readonly empty: string;
+    readonly goneColumns: (gone: number, count: number) => string;
+    readonly goneRows: (gone: number, count: number) => string;
+    readonly kind: string;
+    readonly kinds: Readonly<Record<WjGridChartType, string>>;
+    readonly name: string;
+    readonly noPie: {
+        readonly series: (count: number) => string;
+        readonly wrong: string;
+        readonly negative: string;
+        readonly nothing: string;
+    };
+    readonly other: string;
+    readonly pictureFailed: string;
+    readonly placesShown: (shown: number, count: number) => string;
+    readonly save: string;
+    readonly seriesShown: (shown: number, count: number) => string;
+    readonly swap: string;
+    readonly table: string;
+    readonly title: string;
+    readonly totalsLeftOut: string;
+    readonly values: string;
+}
+
+// @public
+export type WjGridChartType = 'columns' | 'bars' | 'lines' | 'pie';
 
 // @public
 export type WjGridClass = string | readonly string[] | null | undefined;

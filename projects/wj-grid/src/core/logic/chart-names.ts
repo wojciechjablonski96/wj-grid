@@ -4,6 +4,10 @@
  */
 export type ChartName = readonly string[];
 
+export function inWords(name: ChartName): string {
+  return name.join(', ');
+}
+
 /** How many parts at the front are the same in all the names; never the last part of one. */
 export function sharedParts(names: readonly ChartName[]): number {
   if (names.length === 0) {

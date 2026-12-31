@@ -50,7 +50,7 @@ An application that uses Angular Material has its colours in `--mat-sys-` proper
 @use '@wojciechjablonski/grid-angular/theme/material';
 ```
 
-That file sets the properties on `wj-grid` itself, and on the components beside it: `wj-grid-calculated-columns`, `wj-grid-combined-filter`, `wj-grid-find`, `wj-grid-formulas`, `wj-grid-notes`, `wj-grid-paginator`, `wj-grid-pivot`, `wj-grid-quick-filter`, `wj-grid-side-panel`, `wj-grid-sort-control` and `wj-grid-status-bar`. A `wj-grid-sparkline` that is not in a grid has them too. To change one of them, set it on the same elements: a value set around them no longer reaches them.
+That file sets the properties on `wj-grid` itself, and on the components beside it: `wj-grid-calculated-columns`, `wj-grid-chart`, `wj-grid-combined-filter`, `wj-grid-find`, `wj-grid-formulas`, `wj-grid-notes`, `wj-grid-paginator`, `wj-grid-pivot`, `wj-grid-quick-filter`, `wj-grid-side-panel`, `wj-grid-sort-control` and `wj-grid-status-bar`. A `wj-grid-sparkline` that is not in a grid has them too. To change one of them, set it on the same elements: a value set around them no longer reaches them.
 
 ## Density
 
@@ -147,6 +147,13 @@ A class that a later version adds there begins with `wj-grid-`. Do not style the
 | `--wj-grid-find-background`           | What [find](../../rows/find/) marks                   |
 | `--wj-grid-find-color`                | The text on it                                        |
 | `--wj-grid-find-current-border-color` | The line in the cell of the match that people went to |
+
+### Chart
+
+| Property                  | What                                                                                |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| `--wj-grid-chart-color-1` | The first series of a chart; without it, the accent                                 |
+| `--wj-grid-chart-color-2` | The second; up to `--wj-grid-chart-color-6`, in the order of the legend |
 
 ### Menus, dialogs and tooltip
 

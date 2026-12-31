@@ -11,42 +11,39 @@ import {
   effect,
   inject,
   input,
-  isDevMode,
+  linkedSignal,
   model,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import type { CellMenuCommands, CellMenuSubject } from '../../core/contracts/cell-menu-commands';
-import type { ChartPort } from '../../core/contracts/chart-port';
+import type { CellMenuSubject } from '../../core/contracts/cell-menu-commands';
 import type { MenuItem } from '../../core/contracts/menu-contributor';
 import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import { isOneCell } from '../../core/logic/cell-range';
-import { drawBars } from '../../core/logic/chart-bars';
-import { drawColumns } from '../../core/logic/chart-columns';
 import { type ChartData, drawnSeries } from '../../core/logic/chart-data';
-import { type ChartDrawing, type ChartFrame, type ChartMark } from '../../core/logic/chart-shapes';
+import { type ChartLegend, LEGEND_MARK_SIZE } from '../../core/logic/chart-legend';
+import { wjGridDownload } from '../../core/export/download';
 import { WJ_GRID_CHART_EN, type WjGridChartTexts } from '../../core/i18n/chart-texts';
 import type { WjGridChartType } from '../../core/model/wj-grid-chart-type';
-import { gridPortsOf } from '../../core/services/grid-ports';
 import { focusedFrom } from '../../core/logic/shadow-root';
+import { CHART_TYPES, DRAW_CHART, legendOf } from './chart-drawings';
 import { type ChartBoxFrame, ChartFrameReader } from './chart-frame';
+import { pictureOf } from './chart-picture-of-page';
 import { ChartReader } from './chart-reader';
 import {
   type ShownParts,
   hasNumbers,
-  inWords,
   labelOf,
+  noPieInWords,
   sentencesOf,
   shownInTable,
   tableOf,
 } from './chart-words';
+import { GridLink } from './grid-link';
+import { PlacePointer } from './place-pointer';
+import { PointedPlace } from './pointed-place';
 import { ScrollStop } from './scroll-stop';
-
-const DRAW: Readonly<
-  Record<WjGridChartType, (data: ChartData, frame: ChartFrame) => ChartDrawing>
-> = { columns: drawColumns, bars: drawBars };
-const TYPES: readonly WjGridChartType[] = ['columns', 'bars'];
 
 /** Makes the ids of the charts of a page different. */
 let charts = 0;
@@ -68,7 +65,7 @@ let charts = 0;
   selector: 'wj-grid-chart',
   templateUrl: './wj-grid-chart.html',
   styleUrl: './wj-grid-chart.scss',
-  imports: [ChartFrameReader, ScrollStop, WjGridIcon],
+  imports: [ChartFrameReader, PlacePointer, ScrollStop, WjGridIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.open]': 'shownFor() !== null' },
 })
@@ -81,19 +78,28 @@ export class WjGridChart implements OnChanges, OnDestroy {
   readonly type = model<WjGridChartType>('columns');
   /** The title; without it, that of `texts`. */
   readonly label = input<string>();
+  /** The name of the file of "Save as picture", without `.png`. */
+  readonly fileName = input('chart');
   /** The words, in English by default; `WJ_GRID_CHART_IT` has the Italian ones. */
   readonly texts = input<WjGridChartTexts>(WJ_GRID_CHART_EN);
 
-  /** `null` until `for` is a grid without a chart. */
-  private readonly port = signal<ChartPort | null>(null);
+  private readonly link = new GridLink({
+    menuItems: (subject) => this.menuItems(subject),
+    runMenuItem: () => this.openWithFocus(),
+  });
   /** The grid, while the chart is open. @internal */
-  protected readonly shownFor = computed(() => (this.open() ? this.port() : null));
+  protected readonly shownFor = computed(() => (this.open() ? this.link.port() : null));
   private readonly reader = new ChartReader(this.shownFor);
   private readonly frame = signal<ChartBoxFrame | null>(null);
 
+  /** @internal */
   protected readonly titleId = `wj-grid-chart-${++charts}`;
+  /** @internal */
   protected readonly statusId = `${this.titleId}-status`;
-  protected readonly types = TYPES;
+  /** @internal */
+  protected readonly types = CHART_TYPES;
+  /** @internal */
+  protected readonly markBox = `0 0 ${LEGEND_MARK_SIZE} ${LEGEND_MARK_SIZE}`;
   /** What there is to draw; `null` when nothing is. @internal */
   protected readonly data = computed(() => {
     const data = this.reader.data();
@@ -101,26 +107,33 @@ export class WjGridChart implements OnChanges, OnDestroy {
   });
   /** @internal */
   protected readonly isTable = signal(false);
-  /** @internal */
-  protected readonly legend = computed(() => {
+  /** Why there is no pie of the data. */
+  private readonly noPie = computed(() => {
     const data = this.data();
-    if (!data) {
-      return null;
-    }
-    const series = drawnSeries(data).map(({ color, name }) => ({ color, words: inWords(name) }));
-    return { shared: inWords(data.shared), series };
+    return data && this.type() === 'pie' ? noPieInWords(data, this.texts()) : null;
   });
+  /** What there is to draw as this kind. */
+  private readonly drawable = computed(() => (this.noPie() ? null : this.data()));
+  private readonly locale = computed(() => this.shownFor()?.intl.locale() ?? 'en');
   /** @internal */
   protected readonly drawing = computed(() => {
-    const data = this.data();
+    const data = this.drawable();
     const frame = this.frame();
-    const grid = this.shownFor();
-    if (!data || !frame || !grid) {
+    if (!data || !frame || this.isTable()) {
       return null;
     }
-    const drawing = DRAW[this.type()](data, { ...frame, locale: grid.intl.locale() });
+    const drawing = DRAW_CHART[this.type()](data, { ...frame, locale: this.locale() });
     return drawing.shownPlaces > 0 ? drawing : null;
   });
+  /** @internal */
+  protected readonly pointed = new PointedPlace(this.reader.plan, this.data, this.drawing);
+  /** The box behind the place that is pointed at. @internal */
+  protected readonly band = computed(() => {
+    const place = this.pointed.place();
+    return place === null ? null : (this.drawing()?.bands[place] ?? null);
+  });
+  /** @internal */
+  protected readonly legend = computed(() => this.legendFor(this.pointed.place()));
   /** @internal */
   protected readonly drawingLabel = computed(() => {
     const data = this.data();
@@ -135,6 +148,21 @@ export class WjGridChart implements OnChanges, OnDestroy {
     const data = this.data();
     return data && this.isTable() ? tableOf(data) : null;
   });
+  /** Another one each time that other cells are shown, or in another way. */
+  private readonly view = computed(() => [this.type(), this.isTable(), this.reader.plan()]);
+  /** The last picture could not be made, and nothing has changed since. */
+  private readonly hasFailed = linkedSignal({ source: this.view, computation: () => false });
+  /** Why there is no drawing, or no picture of it. @internal */
+  protected readonly status = computed(() => {
+    const texts = this.texts();
+    if (!this.data()) {
+      return texts.empty;
+    }
+    if (this.isTable()) {
+      return '';
+    }
+    return this.noPie() ?? (this.hasFailed() ? texts.pictureFailed : '');
+  });
   /** What is not on the page, and why. @internal */
   protected readonly sentences = computed(() => {
     const data = this.data();
@@ -145,29 +173,23 @@ export class WjGridChart implements OnChanges, OnDestroy {
   private readonly group = viewChild<ElementRef<HTMLElement>>('group');
   private readonly element: HTMLElement = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
-  /** What the grid asks. */
-  private readonly commands: CellMenuCommands = {
-    menuItems: (subject) => this.menuItems(subject),
-    runMenuItem: () => this.openWithFocus(),
-  };
-  /** Leaves the place of the grid free; `null` while there is none. */
-  private unbind: (() => void) | null = null;
 
   constructor() {
     effect(() => this.keepFocus());
+    // The table does not read it, and a place that goes meanwhile must be forgotten.
+    effect(() => void this.pointed.place());
   }
 
   /** Binds when `for` changes. */
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['for']) {
-      this.leave();
-      this.bindTo(this.for());
+      this.link.bindTo(this.for());
     }
   }
 
   /** Takes its item out of the menu of the grid. */
   ngOnDestroy(): void {
-    this.leave();
+    this.link.leave();
   }
 
   /** @internal */
@@ -179,7 +201,7 @@ export class WjGridChart implements OnChanges, OnDestroy {
 
   /** @internal */
   protected onKind(select: HTMLSelectElement): void {
-    this.type.set(TYPES[select.selectedIndex]);
+    this.type.set(CHART_TYPES[select.selectedIndex]);
   }
 
   /** @internal */
@@ -187,13 +209,35 @@ export class WjGridChart implements OnChanges, OnDestroy {
     this.frame.set(frame);
   }
 
+  /** @internal */
   protected swap(): void {
     this.reader.swap();
   }
 
-  /** @internal */
-  protected classOf({ paint, color }: ChartMark): string {
-    return `mark ${paint} color-${color}`;
+  /** Saves what is shown as a picture, as it is when no place is pointed at. @internal */
+  protected async save(): Promise<void> {
+    const drawing = this.drawing();
+    const frame = this.frame();
+    const legend = this.legendFor(null);
+    const chart = this.group()?.nativeElement;
+    if (!drawing || !frame || !legend || !chart) {
+      return;
+    }
+    const view = this.view();
+    this.hasFailed.set(false);
+    const title = this.label() ?? this.texts().title;
+    const file = await pictureOf(chart, { title, legend, drawing, frame });
+    if (file) {
+      wjGridDownload(file, `${this.fileName()}.png`);
+    } else if (view === this.view()) {
+      this.hasFailed.set(true);
+    }
+  }
+
+  private legendFor(place: number | null): ChartLegend | null {
+    const data = this.drawable();
+    const look = { place, other: this.texts().other, locale: this.locale() };
+    return data && legendOf(this.type(), data, look);
   }
 
   private shownParts(data: ChartData): ShownParts | null {
@@ -206,7 +250,7 @@ export class WjGridChart implements OnChanges, OnDestroy {
 
   /** For two cells or more, when the grid has data in them (#891, D3). */
   private menuItems({ source }: CellMenuSubject): readonly MenuItem[] {
-    const port = this.port();
+    const port = this.link.port();
     if (!port || isOneCell(source) || !port.marked()) {
       return [];
     }
@@ -230,6 +274,7 @@ export class WjGridChart implements OnChanges, OnDestroy {
   private keepFocus(): void {
     const isShown = this.shownFor() !== null;
     this.data();
+    this.drawing();
     this.isTable();
     if (!this.hasFocus()) {
       return;
@@ -244,37 +289,11 @@ export class WjGridChart implements OnChanges, OnDestroy {
         { injector: this.injector },
       );
     } else {
-      untracked(() => this.port()?.focusCell());
+      untracked(() => this.link.port()?.focusCell());
     }
   }
 
   private hasFocus(): boolean {
     return this.element.contains(focusedFrom(this.element));
-  }
-
-  private bindTo(grid: object): void {
-    const port = gridPortsOf(grid)?.chart;
-    if (!port) {
-      warn('`for` is not a wj-grid; bind it with a template reference.');
-      return;
-    }
-    this.unbind = port.bind(this.commands, () => this.leave());
-    if (!this.unbind) {
-      warn('the grid has another wj-grid-chart, and this one is ignored; bind one per grid.');
-      return;
-    }
-    this.port.set(port);
-  }
-
-  private leave(): void {
-    this.unbind?.();
-    this.unbind = null;
-    this.port.set(null);
-  }
-}
-
-function warn(message: string): void {
-  if (isDevMode()) {
-    console.warn(`wj-grid-chart: ${message}`);
   }
 }

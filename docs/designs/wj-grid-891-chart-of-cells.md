@@ -215,7 +215,8 @@ It takes no room until the user chooses "Chart of these cells" in the menu of th
   - When the pointer is over a place, or after a tap on it, the place gets a light band behind it, its name is before
     the legend, and each series has the text of its cell there. They stay until another place is pointed at, or the
     pointer leaves the chart. A tap or a click keeps them, until another one, or until the place leaves the chart. A
-    value longer than its column is cut.
+    value longer than its column is cut, and so is a name longer than the chart, first in
+    the part that all names share, so the place stays in sight. In the picture both go on in more lines.
   - The lines are always there, so nothing moves when they fill. Nothing covers the drawing: no box follows the
     pointer, that one would have to dismiss or reach (WCAG 1.4.13).
   - By keyboard one reads the table. The legend of a pie always has the values and the percentages.

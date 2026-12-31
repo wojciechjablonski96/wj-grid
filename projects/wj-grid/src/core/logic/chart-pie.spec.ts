@@ -51,7 +51,8 @@ describe('piePartsOf (#891)', () => {
 });
 
 describe('drawPie (#891)', () => {
-  const draw = (numbers: number[], change = {}) => drawPie(partsOf(...numbers), chartFrame(change));
+  const draw = (numbers: (number | null)[], change = {}) =>
+    drawPie(chartData(numbers), chartFrame(change));
 
   it('starts at the top and goes clockwise', () => {
     const [first] = draw([1, 3]).marks;
@@ -87,7 +88,11 @@ describe('drawPie (#891)', () => {
     });
   });
 
+  it('has every place in it, the others and the blanks too', () => {
+    expect(draw([1, 2, 3, 4, 5, 6, 7, null]).shownPlaces).toBe(8);
+  });
+
   it('is empty in a box that is too small', () => {
-    expect(draw([1], { width: 20 }).marks).toEqual([]);
+    expect(draw([1], { width: 20 })).toMatchObject({ marks: [], shownPlaces: 0 });
   });
 });

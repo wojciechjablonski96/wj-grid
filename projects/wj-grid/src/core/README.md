@@ -24,6 +24,7 @@ here knows about a feature or about `WjGrid`.
   list scrolls, #858). A chart of the marked cells (`chart-*.ts`, #891) is read in three steps: `planChart`
   says which cells are places, series and names, `readChart` reads their numbers, and `drawColumns`,
   `drawBars`, `drawLines` and `drawPie` turn them into paths and texts for a frame, without the DOM.
+  `chart-legend.ts` has the words beside them, and `chart-picture-layout.ts` says where all of it is in a picture.
   `icon-paths.ts` has the drawings of the icons (#856).
   The language of the calculated columns (#886) is in `expression-*.ts`: `expression-notation.ts` turns the text a
   person sees into pieces with ids and back, `expression-tree.ts` reads the pieces, `expression-check.ts` checks
@@ -50,7 +51,7 @@ here knows about a feature or about `WjGrid`.
   [its README](./column-list/README.md).
 - `export/`: what writes a `WjGridTable` as a file (#290) or prints it (#291: `wjGridPrint` in `print.ts`, with the
   document in `print-document.ts`). `outline.ts` tells which rows are in closed ones. The files: `wjGridCsv` (`csv.ts`), `wjGridXlsx`
-  (`xlsx.ts`, with the sheet in `xlsx-sheet.ts`, the notes, only for an app that passes `wjGridXlsxNotes`, in `xlsx-notes.ts`, and the package in `zip.ts`) and `wjGridDownload` (`download.ts`). They know nothing of the grid, which imports none of them: an app that does not use them
+  (`xlsx.ts`, with the sheet in `xlsx-sheet.ts`, the notes, only for an app that passes `wjGridXlsxNotes`, in `xlsx-notes.ts`, and the package in `zip.ts`) and `wjGridDownload` (`download.ts`). `paintPicture` (`chart-picture.ts`, #891) paints a chart as a PNG. They know nothing of the grid, which imports none of them: an app that does not use them
   does not have them.
 - `remote/`: `wjGridRemoteRows` (`wj-grid-remote-rows.ts`, #283): the rows of a server. The store of the top entries
   (`remote-store.ts`) with what is inside them (`remote-contents.ts`, an interface, #885), the request under way
