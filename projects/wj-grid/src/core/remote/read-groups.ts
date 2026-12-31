@@ -28,6 +28,7 @@ export class ReadGroups<T> {
   constructor(
     private readonly groupBy: readonly string[],
     private readonly owner: () => RemoteOwner,
+    private readonly isPivot: boolean,
   ) {
     this.places = new RowPlaces<T>({
       rowKey: (row) => this.owner().rowKey(row),
@@ -87,6 +88,11 @@ export class ReadGroups<T> {
     return pathsAround(path).length === this.groupBy.length;
   }
 
+  /** Whether a group is all there as it came: an innermost one of a pivot (#889, D8). */
+  isWhole(path: string): boolean {
+    return this.isPivot && this.isInnermost(path);
+  }
+
   /** Entries came for a group: they go after those there, or take the place of old ones. */
   add(path: string, came: readonly RemoteEntry<T>[], total: number | undefined): void {
     const content = this.contentOf(path);
@@ -132,6 +138,7 @@ export class ReadGroups<T> {
     const isHere = ([path]: readonly [string, unknown]): boolean => !this.isElsewhere(path);
     return {
       columnIds: this.groupBy,
+      isPivot: this.isPivot,
       outermost: this.outermost,
       contents: new Map(
         [...this.contents]

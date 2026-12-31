@@ -108,12 +108,14 @@ Those of #888 (row field, column field, value, made column, path), and:
   export interface WjGridPivotSort {
     readonly direction: WjGridSortDirection;
     /** The cell that orders them; `null` for their own values. */
-    readonly by: {
-      /** A path; empty for the total of the group. */
-      readonly path: readonly (string | null)[];
-      /** An index in `values`. */
-      readonly value: number;
-    } | null;
+    readonly by: WjGridPivotSortCell | null;
+  }
+
+  export interface WjGridPivotSortCell {
+    /** A path; empty for the total of the group. */
+    readonly path: readonly (string | null)[];
+    /** An index in `values`. */
+    readonly value: number;
   }
 
   export interface WjGridPivotPage {
@@ -184,7 +186,9 @@ Those of #888 (row field, column field, value, made column, path), and:
     there already, as after the last row field is taken away or for a sort, nothing is asked and that block is placed
     at once.
   - `groups: []` means that no row passes. More than one group fails with an error that says so, and so does one with
-    rows, pivot columns and neither `cells` nor `pathCount`.
+    rows, pivot columns and neither `cells` nor `pathCount`. All the rows without a `count`, a cell without a `path`
+    and a list that is not one are errors too; `cells: []` for all the rows counts as left out, and for a group it
+    means that they are all blank.
   - So two answers cannot have different columns. A cell of a group with a path that is not among the columns is not
     shown: rows were added since the columns were read. The total of that group has it, so the row does not add up
     until `reload()`. Development warns once, and the guide says it.
@@ -274,9 +278,10 @@ Those of #888 (row field, column field, value, made column, path), and:
   - What is held is the paths, their number, the group of all the rows, and the key: all that D3 names, the values
     with both their totals (D11). What is published in `place(view)` is that with the pivot and the row fields of
     `view`, since a new sort or row field uses the held answer again. It is published also for a page that was kept.
-  - The members: `needs(view)` says whether the columns have to be asked for, `hold(view, columns)` keeps an answer,
-    `publish(view)` shows it, `hide()` takes away only what is published, and `forget()` all. A request to the reader
-    has `withColumns`, and its block has `columns`.
+  - The members: `needs(view)` says whether the columns have to be asked for, `place(view, columns)` keeps an answer
+    and publishes it, or publishes the held one for `view` when no other came, `hide()` takes away only what is
+    published, and `forget()` all. A request to the reader has `columns`, which is `'ask'`, or the columns that came
+    with the block before in the same run, or nothing for the held ones; its block has them too.
   - The store asks for the columns with a block of the outermost groups when a reload is due or `needs` says so. In a
     run of several blocks only the first asks. The answer goes with the run, and is held in `place()`, in the same
     step as the entries, also when the view does not change, as in a reload. A run that fails, is given up or ends
@@ -331,26 +336,26 @@ Those of #888 (row field, column field, value, made column, path), and:
     server has not answered yet. It gets both signals of D7: `isWanted` and `isShown` take the place of `isOn`.
     `isRefused` is true for a tree, and for a server that cannot pivot.
 
-| PR  | File                                                                               | What changes                                                                        |
-| :-- | :--------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
-| 1   | `core/model/wj-grid-remote-pivot.ts`                                               | new: the types of D2 and the options                                                |
-| 1   | `core/remote/wj-grid-remote-pivot.ts`, `pivot-reader.ts`, `pivot-answers.ts`       | new: D1, D3, D10, D11                                                               |
-| 1   | `core/logic/pivot-ids.ts`                                                          | new: writes and reads ids; only the reader and `features/pivot/` import it          |
-| 1   | `core/contracts/remote-port.ts`, `core/remote/remote-store.ts`, `remote-reader.ts` | D10, D12                                                                            |
-| 1   | `core/logic/place-in-groups.ts`, `core/remote/read-groups.ts`, `group-contents.ts` | D8: what was sent says that it is of a pivot, and its innermost groups are complete |
-| 1   | `features/pivot/pivot-layout.ts`, `grid/remote-link.ts`                            | the ids come from `pivot-ids.ts`; the view has `pivot: null`                        |
-| 2   | `core/contracts/pivot-port.ts`, `grid/pivot-places.ts`, `grid/wj-grid.ts`          | D7, D9 (boxes), D12                                                                 |
-| 2   | `grid/remote-link.ts`                                                              | D5, the first load of D7, and no warning of a missing `total` without row fields    |
-| 2   | `grid/row-model.ts`, `grid/row-groups.ts`, `grid/view-table.ts`                    | D4, D5, D8, D9: keys, rows, what can open, the warning of a file                    |
-| 2   | `features/pivot/`                                                                  | D4, D5, D7, D11: the plan, the columns, the panel, the problems, its README         |
-| 2   | `grid/dev-warnings.ts`, `core/remote/README.md`                                    | the names of the sources                                                            |
+| PR  | File                                                                                                                                                    | What changes                                                                        |
+| :-- | :------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------- |
+| 1   | `core/model/wj-grid-remote-pivot.ts`                                                                                                                    | new: the types of D2 and the options                                                |
+| 1   | `core/remote/wj-grid-remote-pivot.ts`, `pivot-reader.ts`, `pivot-answers.ts`, `pivot-cells.ts`, `pivot-columns.ts`, `pivot-warnings.ts`, `load-both.ts` | new: D1, D3, D10, D11                                                               |
+| 1   | `core/logic/pivot-ids.ts`                                                                                                                               | new: writes and reads ids; only the reader and `features/pivot/` import it          |
+| 1   | `core/contracts/remote-port.ts`, `core/remote/remote-store.ts`, `remote-reader.ts`                                                                      | D10, D12                                                                            |
+| 1   | `core/logic/place-in-groups.ts`, `core/remote/read-groups.ts`, `group-contents.ts`                                                                      | D8: what was sent says that it is of a pivot, and its innermost groups are complete |
+| 1   | `features/pivot/pivot-layout.ts`, `grid/remote-link.ts`                                                                                                 | the ids come from `pivot-ids.ts`; the view has `pivot: null`                        |
+| 2   | `core/contracts/pivot-port.ts`, `grid/pivot-places.ts`, `grid/wj-grid.ts`                                                                               | D7, D9 (boxes), D12                                                                 |
+| 2   | `grid/remote-link.ts`                                                                                                                                   | D5, the first load of D7, and no warning of a missing `total` without row fields    |
+| 2   | `grid/row-model.ts`, `grid/row-groups.ts`, `grid/view-table.ts`                                                                                         | D4, D5, D8, D9: keys, rows, what can open, the warning of a file                    |
+| 2   | `features/pivot/`                                                                                                                                       | D4, D5, D7, D11: the plan, the columns, the panel, the problems, its README         |
+| 2   | `grid/dev-warnings.ts`, `core/remote/README.md`                                                                                                         | the names of the sources                                                            |
 
 ## API
 
-| Where    | New                                                                                                                                                      |
-| :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| function | `wjGridRemotePivot`                                                                                                                                      |
-| types    | `WjGridRemotePivotOptions`, `WjGridPivotRequest`, `WjGridPivotRequestValue`, `WjGridPivotSort`, `WjGridPivotPage`, `WjGridPivotGroup`, `WjGridPivotCell` |
+| Where    | New                                                                                                                                                                             |
+| :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| function | `wjGridRemotePivot`                                                                                                                                                             |
+| types    | `WjGridRemotePivotOptions`, `WjGridPivotRequest`, `WjGridPivotRequestValue`, `WjGridPivotSort`, `WjGridPivotSortCell`, `WjGridPivotPage`, `WjGridPivotGroup`, `WjGridPivotCell` |
 
 No new texts: those of #888 and #785 are enough.
 

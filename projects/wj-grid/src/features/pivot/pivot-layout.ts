@@ -2,6 +2,7 @@ import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { WjGridColumnGroup } from '../../core/angular/wj-grid-column-group';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import type { GroupRow } from '../../core/logic/group-rows';
+import { pivotColumnId, pivotGroupId } from '../../core/logic/pivot-ids';
 import type { PivotPlan, PivotValue } from './pivot-plan';
 
 /** The values of the column fields that the rows of a made column share, as a group of rows. */
@@ -139,9 +140,9 @@ function pathOf(path: PivotPath | null): string {
 }
 
 function groupId(path: PivotPath | null): string {
-  return `pivot:${pathOf(path)}`;
+  return pivotGroupId(pathOf(path));
 }
 
 function idOf(path: PivotPath | null, { columnId, aggregate }: PivotValue): string {
-  return `pivot:[${pathOf(path)},${JSON.stringify(columnId)},${JSON.stringify(aggregate)}]`;
+  return pivotColumnId(pathOf(path), columnId, aggregate);
 }

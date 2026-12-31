@@ -59,6 +59,7 @@ const shown = (groups: readonly GroupRow<Order>[]): readonly unknown[] =>
 /** Italy with 1200 rows and France with 300. */
 const twoCountries = (part: Partial<SentGroups> = {}): SentGroups => ({
   columnIds: [COUNTRY],
+  isPivot: false,
   outermost: content({ groups: [sentGroup('Italy'), sentGroup('France')], hasEnded: true }),
   contents: new Map(),
   counts: countsOf(1200, 300),
@@ -171,6 +172,7 @@ describe('placeInGroups: one level', () => {
 
 describe('placeInGroups: groups in groups', () => {
   const sent: SentGroups = {
+    isPivot: false,
     columnIds: BOTH,
     outermost: content({ groups: [sentGroup('Italy'), sentGroup('France')], hasEnded: true }),
     contents: new Map([
@@ -225,7 +227,8 @@ describe('placeInGroups: with everything loaded', () => {
         return sentGroup(...steps);
       }),
     });
-    return { columnIds: BOTH, outermost: read(groups, []), contents, counts, places };
+    const outermost = read(groups, []);
+    return { isPivot: false, columnIds: BOTH, outermost, contents, counts, places };
   }
 
   /** The rows of an outer group are here those of each inner one in turn: their order is not used. */
@@ -261,5 +264,50 @@ describe('placeInGroups: with everything loaded', () => {
     }));
     const groups = groupRows(rows, levels, (one) => ({ path: one }));
     expect(flat(place(everythingOf(groups), rows).groups)).toEqual(flat(groups));
+  });
+});
+
+describe('placeInGroups: a pivot', () => {
+  const italy = path('Italy');
+  const counts = new Map([
+    [italy, 12],
+    [path('Italy', 'open'), 5],
+    [path('Italy', 'closed'), 7],
+  ]);
+  const pivot = (hasEnded: boolean): SentGroups => ({
+    columnIds: BOTH,
+    isPivot: true,
+    outermost: content({ groups: [sentGroup('Italy')], hasEnded: true }),
+    contents: new Map([
+      [
+        italy,
+        content({ groups: [sentGroup('Italy', 'open'), sentGroup('Italy', 'closed')], hasEnded }),
+      ],
+    ]),
+    counts,
+    places: new Map(),
+  });
+
+  it('has whole innermost groups, with the count of the server and no rows', () => {
+    const [group] = place(pivot(true), []).groups;
+    expect(shown([group, ...group.groups])).toEqual([
+      ['Italy', 12, []],
+      ['open', 5, []],
+      ['closed', 7, []],
+    ]);
+    expect([group, ...group.groups].map(({ isComplete }) => isComplete)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('has outer groups that are complete only when their blocks are there', () => {
+    const [group] = place(pivot(false), []).groups;
+    expect([group, ...group.groups].map(({ isComplete }) => isComplete)).toEqual([
+      false,
+      true,
+      true,
+    ]);
   });
 });

@@ -9,6 +9,7 @@ import type {
 } from '../model/wj-grid-remote';
 import { loadOnce } from './load-once';
 import type { SentBlock } from './loaded-list';
+import type { PivotColumns } from './pivot-columns';
 import { hasList, knownCount } from './remote-answer';
 import type { ContentKey } from '../logic/content-key';
 
@@ -22,11 +23,18 @@ export interface BlockRequest<K extends ContentKey = ContentKey> {
   readonly content: K | null;
   readonly page: number;
   readonly size: number;
+  /**
+   * The columns of a pivot: to be asked for too, or those that came with the block before. Without
+   * them they are the ones held (#889, D10).
+   */
+  readonly columns?: PivotColumns | 'ask';
 }
 
 export interface RemoteBlock<T> extends SentBlock<RemoteEntry<T>> {
   /** The rows of all the blocks, those in the groups too, when the server says so. */
   readonly rowCount: number | undefined;
+  /** The columns that a pivot has with it. */
+  readonly columns?: PivotColumns;
 }
 
 export interface BlockHandler<T> {
@@ -106,7 +114,7 @@ export function pageRequest<P>({ view, page, size }: BlockRequest): WjGridReques
 }
 
 /** The steps to a group, from its path. */
-function stepsOf(path: string): readonly WjGridGroupStep[] {
+export function stepsOf(path: string): readonly WjGridGroupStep[] {
   const steps = JSON.parse(path) as readonly [string, string | null][];
   return steps.map(([columnId, key]) => ({ columnId, key }));
 }

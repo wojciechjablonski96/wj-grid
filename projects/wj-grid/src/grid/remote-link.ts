@@ -185,6 +185,7 @@ export class RemoteLink<T> {
         params: port()?.params(),
         groupBy: rowModel.rowGroups.columns().map(({ id }) => id),
         aggregates: rowModel.rowGroups.aggregates(),
+        pivot: null,
       };
     },
     { equal: isSameData },

@@ -11,8 +11,10 @@ import { SentGroup } from '../logic/place-in-groups';
 import { isSameData } from '../logic/same-data';
 import { KeptPages, isSameView } from './kept-pages';
 import { type ListPart, LoadedList } from './loaded-list';
+import type { PivotAnswers } from './pivot-answers';
+import type { PivotColumns } from './pivot-columns';
 import type { ContentsHost, RemoteContents } from './remote-contents';
-import type { BlockReader, RemoteBlock, RemoteEntry } from './remote-reader';
+import type { BlockReader, BlockRequest, RemoteBlock, RemoteEntry } from './remote-reader';
 import type { ContentKey } from '../logic/content-key';
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -27,11 +29,16 @@ const NO_OWNER: RemoteOwner = {
   contentFailed: () => undefined,
 };
 
+const NO_PIVOT: RemotePort['pivot'] = signal(null).asReadonly();
+
 /** What a store takes of the options of the app. */
 type StoreOptions<T, P> = Pick<
   WjGridRemoteOptions<T, P>,
   'conditionsWithValues' | 'maxSortKeys' | 'pageSize' | 'params'
 >;
+
+/** A block of the top entries. */
+type TopRequest = Pick<BlockRequest, 'columns' | 'page' | 'view'>;
 
 /** What differs from one kind of remote rows to another. */
 export interface RemoteStoreParts<T> {
@@ -41,6 +48,8 @@ export interface RemoteStoreParts<T> {
   readonly contents: (host: ContentsHost) => RemoteContents<T>;
   readonly canGroup: boolean;
   readonly isTree: boolean;
+  /** Holds the columns of a pivot, for a server that can make one (#889). */
+  readonly pivot?: PivotAnswers;
 }
 
 /**
@@ -61,6 +70,7 @@ export class RemoteStore<T, P> implements RemotePort {
   readonly hasMore = signal(false);
   readonly groups: RemotePort['groups'];
   readonly tree: RemotePort['tree'];
+  readonly pivot: RemotePort['pivot'];
   readonly pending: RemotePort['pending'];
   /** The rows of the page or of the list, or those loaded in the contents. */
   readonly rows: Signal<readonly T[]>;
@@ -69,6 +79,7 @@ export class RemoteStore<T, P> implements RemotePort {
   readonly conditionsWithValues: boolean;
   readonly pageSize: number;
   readonly canGroup: boolean;
+  readonly canPivot: boolean;
   readonly isTree: boolean;
 
   /** What the pages are made of: rows; while they are grouped, the outermost groups. */
@@ -98,6 +109,8 @@ export class RemoteStore<T, P> implements RemotePort {
     this.conditionsWithValues = options.conditionsWithValues ?? false;
     this.pageSize = options.pageSize ?? DEFAULT_PAGE_SIZE;
     this.canGroup = parts.canGroup;
+    this.canPivot = parts.pivot !== undefined;
+    this.pivot = parts.pivot?.sent ?? NO_PIVOT;
     this.isTree = parts.isTree;
     this.contents = parts.contents({
       owner: () => this.owner,
@@ -125,6 +138,7 @@ export class RemoteStore<T, P> implements RemotePort {
       this.asked = null;
       this.answered.set(null);
       this.kept.clear();
+      this.parts.pivot?.forget();
     };
   }
 
@@ -163,7 +177,13 @@ export class RemoteStore<T, P> implements RemotePort {
     // Also when the row that changed is not shown: another page may have it.
     this.kept.clear();
     this.contents.forgetElsewhere();
-    if (untracked(this.answered) !== null) {
+    const answered = untracked(this.answered);
+    if (answered === null) {
+      this.parts.pivot?.forget();
+    } else if (answered.pivot) {
+      // The rows of a pivot are on the server only.
+      this.parts.pivot?.warnings.warn('update');
+    } else {
       this.changeRows(change);
     }
     const status = untracked(this.status);
@@ -286,10 +306,17 @@ export class RemoteStore<T, P> implements RemotePort {
     this.status.set('loading');
     this.failed.set(null);
     if (view.isList) {
-      this.askList(view, isNextPage ? this.shownPart(view) : this.emptyPart(view, isReload));
+      const part = isNextPage ? this.shownPart(view) : this.emptyPart(view, isReload);
+      this.askList(view, part, this.columnsToAsk(view));
     } else {
-      this.request(view, view.page, (page) => this.onPage(view, page));
+      const wanted = { view, page: view.page, columns: this.columnsToAsk(view) };
+      this.request(wanted, (page) => this.onPage(view, page));
     }
+  }
+
+  /** The columns of a pivot go with the first block of a run (#889, D10). */
+  private columnsToAsk(view: RemoteView): 'ask' | undefined {
+    return this.isReloadDue || this.parts.pivot?.needs(view) ? 'ask' : undefined;
   }
 
   /** The list shown, which goes on. */
@@ -305,10 +332,11 @@ export class RemoteStore<T, P> implements RemotePort {
     return this.list.startAgain(view.size, pages, minEntries);
   }
 
-  private request(view: RemoteView, page: number, next: (block: RemoteBlock<T>) => void): void {
+  private request(wanted: TopRequest, next: (block: RemoteBlock<T>) => void): void {
+    const { view } = wanted;
     const id = ++this.lastRequest;
     const giveUp = this.parts.reader.read(
-      { view, content: null, page, size: view.size },
+      { ...wanted, content: null, size: view.size },
       { next, error: (reason) => this.onFailure(view, reason) },
     );
     // A `load` with the rows at hand answered already, and the next page may be under way.
@@ -317,32 +345,41 @@ export class RemoteStore<T, P> implements RemotePort {
     }
   }
 
-  private onPage(view: RemoteView, { entries, total, rowCount }: RemoteBlock<T>): void {
+  private onPage(view: RemoteView, { entries, total, rowCount, columns }: RemoteBlock<T>): void {
     this.count.set({ view, total, rowCount });
     if (entries.length === 0 && isPastTheEnd(view, total)) {
       // The grid sees the new total and asks for the last page.
       return;
     }
     this.kept.keep(view, total, entries);
-    this.place(view, entries);
+    this.place(view, entries, columns);
   }
 
   /** Reads the pages after `part` one by one, and shows them when all are there. */
-  private askList(view: RemoteView, part: ListPart<RemoteEntry<T>>): void {
-    this.request(view, part.nextPage, (block) => {
+  private askList(
+    view: RemoteView,
+    part: ListPart<RemoteEntry<T>>,
+    columns: BlockRequest['columns'],
+  ): void {
+    this.request({ view, page: part.nextPage, columns }, (block) => {
       const step = this.list.add(part, block);
       this.count.set({ view, total: block.total, rowCount: block.rowCount });
       if (!step.isComplete) {
-        this.askList(view, step.part);
+        this.askList(view, step.part, block.columns);
         return;
       }
       this.hasMore.set(!step.hasEnded);
-      this.place(view, step.part.entries);
+      this.place(view, step.part.entries, block.columns);
     });
   }
 
-  private place(view: RemoteView, entries: readonly RemoteEntry<T>[]): void {
+  private place(
+    view: RemoteView,
+    entries: readonly RemoteEntry<T>[],
+    columns?: PivotColumns,
+  ): void {
     this.entries.set(entries);
+    this.parts.pivot?.place(view, columns);
     this.failed.set(null);
     this.isAdding.set(false);
     this.status.set('ready');
@@ -382,6 +419,7 @@ export class RemoteStore<T, P> implements RemotePort {
       // Rows of another view would contradict the header.
       this.entries.set([]);
       this.contents.clear();
+      this.parts.pivot?.hide();
       this.answered.set(null);
     }
   }
