@@ -356,6 +356,13 @@ FilterFocus`),
 - `core/contracts/panel-port.ts`: `PanelPort`, `PanelColumns`, `PanelFilter`. `core/column-list/`: `WjGridColumnList`,
   `ChooserItem` and its parts (#292); `ColumnListDrag` and `ListPlace`, how its rows are dragged (#858).
 - `core/contracts/status-port.ts`: `StatusPort`, `MarkedCells`. `core/logic/marked-totals.ts`: `markedTotals` (#292).
+- The chart of the marked cells (#891), not shown by a component yet. `core/logic/chart-cells.ts`: types
+  `ChartCells`, `ChartSource`, what the grid gives. `core/logic/chart-plan.ts`: `planChart`, `swapChart`.
+  `core/logic/chart-data.ts`: `readChart`, `drawnSeries`. `core/logic/chart-names.ts`: what the names share.
+  `core/logic/chart-scale.ts`: `chartScale`, `tickLabels`. `core/logic/chart-text.ts`: `fitName`.
+  `core/logic/chart-shapes.ts`: `ChartFrame`, `ChartDrawing`; `chart-axis.ts` and `chart-bands.ts`, what the
+  drawings share; `chart-columns.ts`, `chart-bars.ts`, `chart-lines.ts` with `chart-markers.ts`, and
+  `chart-pie.ts`: one drawing each.
 - `core/services/remote-ports.ts` (#283): `registerRemotePort`, `remotePortOf`, how the grid reaches what is behind
   a `wjGridRemoteRows`. `core/services/pointer-drag.ts`: `PointerDrag`, what the drags over cells and
   rows share.

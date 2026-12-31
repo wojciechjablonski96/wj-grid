@@ -52,6 +52,7 @@ function numberTotals(numbers: readonly (number | bigint)[]): NumberTotals | nul
   };
 }
 
-function isUsableNumber(value: unknown): value is number | bigint {
+/** Whether a value counts as a number: not when it is infinite or no number. */
+export function isUsableNumber(value: unknown): value is number | bigint {
   return typeof value === 'bigint' || Number.isFinite(value);
 }

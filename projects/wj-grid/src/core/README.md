@@ -21,7 +21,9 @@ here knows about a feature or about `WjGrid`.
   share (`mode-keys.ts`), `capturePointer` with `followPointer`, what the drags of columns and of the list of
   columns share (`glide.ts`: elements that glide to a new place; `swallow-click.ts`: the click after a drag,
   #858) and what is in view (`shown-height.ts`: how much of a grid the page shows, #268, and what a drag in a
-  list scrolls, #858).
+  list scrolls, #858). A chart of the marked cells (`chart-*.ts`, #891) is read in three steps: `planChart`
+  says which cells are places, series and names, `readChart` reads their numbers, and `drawColumns`,
+  `drawBars`, `drawLines` and `drawPie` turn them into paths and texts for a frame, without the DOM.
   `icon-paths.ts` has the drawings of the icons (#856).
   The language of the calculated columns (#886) is in `expression-*.ts`: `expression-notation.ts` turns the text a
   person sees into pieces with ids and back, `expression-tree.ts` reads the pieces, `expression-check.ts` checks
