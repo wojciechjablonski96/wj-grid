@@ -25,6 +25,7 @@ function setUp(items: readonly Row[], rowMinHeight?: RowMinHeight<Row>, contentS
       return itemsInput().map((row) => row.id);
     }),
     contentSized: signal(contentSized),
+    isPivoted: signal(false),
     baseRowHeight,
     // As `WjGrid.rowBase`: a card is at least 3 rem.
     rowBase: computed(() =>
@@ -352,6 +353,17 @@ describe('RowLayout: cards (#328, D6)', () => {
     expect(layout.total()).toBe(5);
     layoutInput.set('cards');
     expect(layout.total()).toBe(20);
+  });
+
+  it('forgets heights and estimate when the grid is pivoted, whose cards are others (#888)', () => {
+    const { layout, isPivoted } = setUpCards(rows(2));
+    const first = layout.epoch();
+    layout.measured(heights({ 0: 5 }));
+    expect(layout.total()).toBe(10);
+
+    isPivoted.set(true);
+    expect(layout.total()).toBe(20);
+    expect(layout.epoch()).toBe(first + 1);
   });
 
   it('counts an epoch per switch or density change, never for new rows', () => {

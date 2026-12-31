@@ -101,13 +101,13 @@ import { FindPlaces } from './find-places';
 import { NotePlaces } from './note-places';
 import { CalculatedPlaces } from './calculated-places';
 import { FormulaPlaces } from './formula-places';
-import { warnWithoutFormulas } from './formula-warnings';
 import { unwrap } from './given-values';
 import { FullWidthRows } from './full-width-rows';
 import { WjGridMenu } from '../features/menu/wj-grid-menu';
 import { WjGridColumnChooser } from '../features/column-chooser/wj-grid-column-chooser';
 import { WjGridApi } from '../core/angular/wj-grid-api';
 import { type BodyState, FILTER_ROW_HEIGHT, GridView } from './grid-view';
+import { warnWithoutComponents } from './component-warnings';
 import { LateBound } from './late-bound';
 import { ColumnModel } from './column-model';
 import { GridColumns } from './grid-columns';
@@ -1037,6 +1037,11 @@ export class WjGrid<T = unknown> implements OnInit {
     intl: this.intl,
     announcer: { announceLater: (text) => this.announcer.announceLater(text) },
   });
+  private readonly isPivoted = computed(() => this.pivoting.shown() !== null);
+  /** What people do to the rows and columns of the app: not to those of a pivot (#888, D15). */
+  private readonly canReorder = this.unlessPivoted(this.reorderColumns);
+  private readonly canPin = this.unlessPivoted(this.pinColumns);
+  private readonly canUndo = this.unlessPivoted(this.undo);
   /** The columns shown, and what the readers of the app's rows need of its own columns (#888). */
   private readonly columnLists: GridColumns<T> = new GridColumns<T>({
     columns: this.gridColumns,
@@ -1060,8 +1065,8 @@ export class WjGrid<T = unknown> implements OnInit {
     {
       columns: this.columnLists.shown,
       columnGroups: this.columnLists.shownGroups,
-      reorderColumns: this.reorderColumns,
-      pinColumns: this.pinColumns,
+      reorderColumns: this.canReorder,
+      pinColumns: this.canPin,
       hostWidth: this.hostWidth,
       contentWidth: this.contentWidth,
       rootFontSize: this.rootFontSize,
@@ -1253,6 +1258,7 @@ export class WjGrid<T = unknown> implements OnInit {
     layout: this.layout,
     baseRowHeight: this.baseRowHeight,
     rowBase: this.rowBase,
+    isPivoted: this.isPivoted,
     cardGuess: computed(
       () => CARD_GUESS.padding + CARD_GUESS.column * this.columnModel.cardColumns().length,
     ),
@@ -1409,6 +1415,8 @@ export class WjGrid<T = unknown> implements OnInit {
   private readonly viewTable = new ViewTable<T>({
     intl: this.intl,
     columnModel: this.columnModel,
+    appColumns: this.columnLists,
+    isPivoted: this.isPivoted,
     rowModel: this.rowModel,
     hasMoreRows: () => this.rowModel.hasMoreRows(),
     hasLabels: computed(() => this.labelColumn() >= 0),
@@ -1798,7 +1806,7 @@ export class WjGrid<T = unknown> implements OnInit {
       counts: this.rowModel.counts,
       items: this.rowModel.items,
       keys: this.rowModel.keys,
-      canGroup: this.rowModel.canGroup,
+      canGroup: this.unlessPivoted(this.rowModel.canGroup),
       isRtl: () => this.isRtl(),
       written: () => this.gridState.written(),
       viewChanged: () => this.pager.viewChanged(),
@@ -1864,7 +1872,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ...this.movableRows,
     host: this.host,
     exchanges: inject(RowExchanges),
-    exchange: this.rowExchange,
+    exchange: computed(() => (this.isPivoted() ? undefined : this.rowExchange())),
     pointer: {
       nearestRow: (y) => this.pointerCells.nearestRow(y),
       scrollAtTopOrBottom: (y, elapsedMs) => this.pointerCells.scrollAtTopOrBottom(y, elapsedMs),
@@ -1938,9 +1946,13 @@ export class WjGrid<T = unknown> implements OnInit {
     sortKeys: this.rowModel.sortKeys,
     sorting: this.sorting,
     groupColumns: computed(() =>
-      this.rowModel.canGroup() ? this.gridColumns().filter((column) => column.groupable) : [],
+      this.rowModel.canGroup() && !this.isPivoted()
+        ? this.gridColumns().filter((column) => column.groupable)
+        : [],
     ),
-    groupedBy: computed(() => this.rowModel.rowGroups.columns().map((column) => column.id)),
+    groupedBy: computed(() =>
+      this.isPivoted() ? [] : this.rowModel.rowGroups.columns().map((column) => column.id),
+    ),
     grouping: this.rowGrouping,
     focus: this.focus,
   });
@@ -1998,7 +2010,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ...this.dom,
     intl: this.intl,
     announcer: this.announcer,
-    reorderColumns: this.reorderColumns,
+    reorderColumns: this.canReorder,
     columnModel: this.columnModel,
     cellTooltip: this.cellTooltip,
     focus: this.focus,
@@ -2008,7 +2020,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ...this.dom,
     intl: this.intl,
     announcer: this.announcer,
-    reorderColumns: this.reorderColumns,
+    reorderColumns: this.canReorder,
     rootFontSize: this.rootFontSize,
     columnModel: this.columnModel,
     gestures: this.gestures,
@@ -2020,7 +2032,7 @@ export class WjGrid<T = unknown> implements OnInit {
   /** A mouse can drag the headers: not in the modes, where a press does something else. @internal */
   protected readonly canDragColumns = computed(
     () =>
-      this.reorderColumns() &&
+      this.canReorder() &&
       this.columnModel.movingIds().size === 0 &&
       !this.columnModel.draft()?.inMode,
   );
@@ -2028,7 +2040,7 @@ export class WjGrid<T = unknown> implements OnInit {
     ...this.dom,
     intl: this.intl,
     announcer: this.announcer,
-    pinColumns: this.pinColumns,
+    pinColumns: this.canPin,
     columnModel: this.columnModel,
     focus: this.focus,
   });
@@ -2040,7 +2052,7 @@ export class WjGrid<T = unknown> implements OnInit {
     columns: this.columnLists.shown,
     layout: this.layout,
     columnModel: this.columnModel,
-    canMove: this.reorderColumns,
+    canMove: this.canReorder,
     filterWords: this.filtering.words,
     gestures: this.gestures,
     cellTooltip: this.cellTooltip,
@@ -2060,7 +2072,8 @@ export class WjGrid<T = unknown> implements OnInit {
     intl: this.intl,
     announcer: this.announcer,
     columnModel: this.columnModel,
-    reorderColumns: this.reorderColumns,
+    listed: this.columnLists.listed,
+    reorderColumns: this.canReorder,
     chooser: this.chooser,
     filtering: this.filtering,
     filterDialog: this.filterDialog,
@@ -2258,7 +2271,7 @@ export class WjGrid<T = unknown> implements OnInit {
     announcer: this.announcer,
     focus: this.focus,
     columnModel: this.columnModel,
-    isOn: this.undo,
+    isOn: this.canUndo,
     hasKeys: computed(() => this.layout() === 'table'),
     columns: this.columnLists.allResolved,
     rows: this.rowModel.source,
@@ -2855,8 +2868,13 @@ export class WjGrid<T = unknown> implements OnInit {
         groupRows: this.groupRows,
         host: this.host,
       });
-      warnWithoutFormulas(this.formulas);
+      warnWithoutComponents(this.formulas, this.pivoting);
     }
+  }
+
+  /** What the app allows, but not while the grid is pivoted. */
+  private unlessPivoted(isOn: Signal<boolean>): Signal<boolean> {
+    return computed(() => isOn() && !this.isPivoted());
   }
 
   /** Gives the components next to the grid what each needs of it. */
@@ -3449,7 +3467,7 @@ export class WjGrid<T = unknown> implements OnInit {
 
   /** Whether the app may undo now: an open field has a value of its own to keep first. */
   private canStep(): boolean {
-    return !this.destroyed && this.undo() && this.editing.edited() === null;
+    return !this.destroyed && this.canUndo() && this.editing.edited() === null;
   }
 
   /** Tells the app what the user changes. */

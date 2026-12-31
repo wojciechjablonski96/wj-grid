@@ -200,9 +200,14 @@ export class WjGridCalculatedColumns implements OnChanges, OnDestroy {
     return columnId === port.alwaysShown() || this.list().some(({ id }) => id === columnId);
   }
 
+  /** The columns of a pivot have none of the items: people do not see the rows (#888, D15). */
+  private isOfRows(columnId: string, port: CalculatedColumnsPort): boolean {
+    return [...port.appColumns(), ...this.list()].some(({ id }) => id === columnId);
+  }
+
   private menuItems(columnId: string): readonly MenuItem[] {
     const port = this.port();
-    return this.editable() && port
+    return this.editable() && port && this.isOfRows(columnId, port)
       ? calculatedMenuItems(columnId, this.list(), port.list().length, this.texts())
       : [];
   }

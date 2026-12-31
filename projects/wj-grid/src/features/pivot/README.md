@@ -20,6 +20,8 @@ groups of `groupBy`, which the grid makes. It is not public yet, and draws nothi
 ## Invariants
 
 - One for each grid: a second one is refused with a dev warning.
+- While the grid is pivoted, what changes the columns or the rows of the app is off: moving, pinning, hiding and
+  grouping by a header, moving rows, undo (D15). `isPivoted` of `WjGrid` decides it, and nothing here does.
 - The model is never written: what it names and the columns do not allow is left out, and is back with its column
   (D3).
 - Each cell is a total of rows of the app, never one of other totals (D13). A cell without rows is blank.
@@ -30,9 +32,12 @@ groups of `groupBy`, which the grid makes. It is not public yet, and draws nothi
 ## Side Effects
 
 - Says through the grid, once for each count, that the columns are too many, and warns in dev mode.
+- Warns in dev mode of what `pivotProblems` (`pivot-problems.ts`) finds: a pivot that the grid refuses, and a column
+  of the app with an id kept for a pivot.
 - The grid shows its own columns again when the component goes, or gets another grid in `for`.
 
 ## Verification
 
 - `pivot-plan.spec.ts`, `pivot-columns.spec.ts`; on a real grid `../../grid/grid-pivot.spec.ts`,
-  `grid-pivot-rows.spec.ts` and `grid-pivot-values.spec.ts`, whose totals are also added up by hand.
+  `grid-pivot-rows.spec.ts` and `grid-pivot-values.spec.ts`, whose totals are also added up by hand; with the rest of
+  the grid, `grid-pivot-off.spec.ts`, `grid-pivot-files.spec.ts` and `grid-pivot-cards.spec.ts`.

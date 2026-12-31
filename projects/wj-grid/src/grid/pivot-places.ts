@@ -11,6 +11,8 @@ export class PivotPlaces<T> {
   readonly port: PivotPort;
   /** What the grid shows in place of its columns; `null` when it is not pivoted (D2). */
   readonly shown: Signal<Pivot<T> | null>;
+  /** Whether there is a model, and nothing to make a pivot of it. */
+  readonly isMissing: Signal<boolean>;
 
   constructor(
     private readonly destroyRef: Pick<DestroyRef, 'onDestroy'>,
@@ -20,6 +22,7 @@ export class PivotPlaces<T> {
     },
   ) {
     const { isRefused, ...given } = grid;
+    this.isMissing = computed(() => grid.pivot() !== null && this.bound() === null);
     // It reads no rows and no columns: both are made from it.
     const shown = computed(() => (grid.pivot() !== null && !isRefused() ? this.bound() : null));
     // The rows it was made of are those of this grid.

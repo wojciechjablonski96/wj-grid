@@ -37,6 +37,7 @@ grid it is a column like the others, so sort, filters, groups, totals, find, cop
   cannot be in an expression.
 - A wrong expression makes a column of blanks whose header description says why, never an error (D9). It is right
   again when what it misses comes back.
+- The menu of a column that a pivot made has nothing of this: only the columns of the rows have it (#888).
 - `column` cannot change `id`, `type` and `value`, nor make the column editable; its `format` never gets a blank (D10).
 - With the rows of a server, a calculated column has no sort, filter, group or total unless `column` turns them on (D15).
 - Nothing is calculated for a row that the app pinned, unless it is also a data row (D2).

@@ -3,7 +3,12 @@ import type { WjGridColumn } from '../core/angular/wj-grid-column';
 import type { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type { Pivot } from '../core/contracts/pivot-port';
-import { alwaysShownId, sameColumns, searchedColumns } from '../core/logic/shown-columns';
+import {
+  alwaysShownId,
+  isHiddenByUser,
+  sameColumns,
+  searchedColumns,
+} from '../core/logic/shown-columns';
 
 /** What {@link GridColumns} reads. */
 export interface GridColumnsInputs<T> {
@@ -51,6 +56,14 @@ export class GridColumns<T> {
   /** Every column of the app, the hidden ones too, for the current language. */
   readonly allResolved = computed<readonly WjGridResolvedColumn<T>[]>(() =>
     this.inputs.pivot() ? [...this.inputs.resolved().values()] : this.inputs.shown.allResolved(),
+  );
+
+  /** Those that people did not hide, whatever the grid's width, in the order of the app. */
+  readonly notHidden = computed(() =>
+    this.allResolved().filter(
+      ({ id, source }) =>
+        id === this.alwaysShown() || !isHiddenByUser(source, this.inputs.visibility()),
+    ),
   );
 
   /** Every column of the app, in the order people gave them while they were shown. */

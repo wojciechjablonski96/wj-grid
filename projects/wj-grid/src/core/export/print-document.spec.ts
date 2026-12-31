@@ -22,34 +22,34 @@ const tableOf = (
   change: Partial<WjGridTable> = {},
 ): WjGridTable => ({ locale: 'en', isRtl: false, columns: COLUMNS, rows, ...change });
 
-describe('the printed document (#291)', () => {
-  let frame: HTMLIFrameElement;
+let frame: HTMLIFrameElement;
 
-  beforeEach(() => {
-    frame = document.createElement('iframe');
-    frame.style.width = '800px';
-    document.body.append(frame);
+beforeEach(() => {
+  frame = document.createElement('iframe');
+  frame.style.width = '800px';
+  document.body.append(frame);
+});
+
+afterEach(() => frame.remove());
+
+function filled(table: WjGridTable, options: WjGridPrintOptions = {}): Document {
+  fillPrintDocument(frame.contentDocument!, table, options);
+  return frame.contentDocument!;
+}
+
+const styleOf = (element: Element): CSSStyleDeclaration =>
+  frame.contentWindow!.getComputedStyle(element);
+
+/** The text of each row of the body; "*" before one in bold. */
+function lines(paper: Document): readonly string[] {
+  return [...paper.querySelectorAll('tbody tr')].map((row) => {
+    const cells = [...row.children];
+    const isBold = styleOf(cells[0]).fontWeight === '700';
+    return (isBold ? '*' : '') + cells.map((cell) => cell.textContent).join('|');
   });
+}
 
-  afterEach(() => frame.remove());
-
-  function filled(table: WjGridTable, options: WjGridPrintOptions = {}): Document {
-    fillPrintDocument(frame.contentDocument!, table, options);
-    return frame.contentDocument!;
-  }
-
-  const styleOf = (element: Element): CSSStyleDeclaration =>
-    frame.contentWindow!.getComputedStyle(element);
-
-  /** The text of each row of the body; "*" before one in bold. */
-  function lines(paper: Document): readonly string[] {
-    return [...paper.querySelectorAll('tbody tr')].map((row) => {
-      const cells = [...row.children];
-      const isBold = styleOf(cells[0]).fontWeight === '700';
-      return (isBold ? '*' : '') + cells.map((cell) => cell.textContent).join('|');
-    });
-  }
-
+describe('the printed document (#291)', () => {
   it('has the headers, the rows in order and the title that names the table', () => {
     const paper = filled(tableOf([rowOf(texts('Ada', '8')), rowOf(texts('Bea', '6'))]), {
       title: 'Visits',
@@ -145,6 +145,19 @@ describe('the printed document (#291)', () => {
     expect(labels.map(({ textContent }) => textContent)).toEqual(['A', 'B']);
   });
 
+  it('has the total of all the rows after the groups, not in the last one (#888)', () => {
+    const paper = filled(
+      tableOf([
+        rowOf(texts('A', '8'), { kind: 'group' }),
+        rowOf(texts('Nurse', '8'), { kind: 'group', level: 1 }),
+        rowOf(texts('Total A', '8'), { kind: 'footer', level: 1 }),
+        rowOf(texts('Total', '8'), { kind: 'footer' }),
+      ]),
+    );
+    const bodies = [...paper.querySelectorAll('tbody')].map((body) => body.rows.length);
+    expect(bodies).toEqual([3, 1]);
+  });
+
   it('keeps a group with what is in it, and only then', () => {
     const paper = filled(
       tableOf([
@@ -164,7 +177,9 @@ describe('the printed document (#291)', () => {
     const spaces = cells.map((cell) => Math.round(parseFloat(styleOf(cell).paddingLeft) * 0.75));
     expect(spaces).toEqual([4, 12, 84, 84]);
   });
+});
 
+describe('the columns of the printed document (#291)', () => {
   it('has numbers at the end, with their header', () => {
     const value = new Date(2026, 11, 26);
     const columns = [...COLUMNS, { id: 'day', header: 'Day', width: 5 }];
@@ -175,6 +190,13 @@ describe('the printed document (#291)', () => {
     const numbers = [...paper.querySelectorAll('.number')].map(({ textContent }) => textContent);
     expect(numbers).toEqual(['Hours', '1', '1 234,5 h']);
     expect(styleOf(paper.querySelector('td.number')!).textAlign).toBe('right');
+  });
+
+  it('has the headers of numbers at the end when all the rows are groups (#888)', () => {
+    const cells = [{ text: 'A (2)' }, { text: '8', value: 8 }];
+    const paper = filled(tableOf([rowOf(cells, { kind: 'group' })]));
+    const numbers = [...paper.querySelectorAll('.number')].map(({ textContent }) => textContent);
+    expect(numbers).toEqual(['Hours', '8']);
   });
 
   it('keeps the sides and the order of its texts in both directions', () => {
