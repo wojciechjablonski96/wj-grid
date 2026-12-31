@@ -59,6 +59,13 @@ it('says that "lazyChildren" does nothing', async () => {
   expect(load).not.toHaveBeenCalled();
 });
 
+it('says that "groupBy" does nothing, and asks for no function that a tree has not', async () => {
+  const text = await warningsWith((host) => host.groupBy.set(['name']));
+  expect(text).toContain('"groupBy" does nothing with "parentId"');
+  expect(text).not.toContain('loadGroups');
+  expect(shownRows()).toEqual(TOP);
+});
+
 it('names the function that reads a tree when "parentId" is used with the rows of a list', async () => {
   const text = await warningsWhile(() => {
     useGrid(TestBed.createComponent(ListHost));

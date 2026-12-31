@@ -84,6 +84,7 @@ export interface TreeCall {
       [cardBelow]="cardBelow()"
       [cellSelection]="hasCellSelection()"
       [columns]="columns()"
+      [groupBy]="groupBy()"
       [growWithRows]="growWithRows()"
       [moveRows]="movesRows()"
       [lazyChildren]="lazyChildren()"
@@ -129,6 +130,7 @@ export class TreeServerHost {
     { id: 'id', header: 'Number', field: 'id', type: 'number' },
   ]);
   readonly height = signal<string | null>('20rem');
+  readonly groupBy = signal<readonly string[]>([]);
   readonly growWithRows = signal(false);
   readonly hasCellSelection = signal(false);
   readonly rowSelection = signal<WjGridRowSelection | undefined>(undefined);

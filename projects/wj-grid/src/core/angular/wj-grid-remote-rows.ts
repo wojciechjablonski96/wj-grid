@@ -10,7 +10,8 @@ export interface WjGridRemoteRows<T> {
   readonly rows: Signal<readonly T[]>;
   /**
    * The rows of all the pages, as the last answer said; `undefined` when it did not. While rows are
-   * grouped it is the `rowCount` of `loadGroups`, never a number of groups.
+   * grouped it is the `rowCount` of `loadGroups`, never a number of groups; for a tree it is the
+   * `rowCount` of the answers for the top.
    */
   readonly total: Signal<number | undefined>;
   /**

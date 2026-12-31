@@ -41,6 +41,16 @@ describe('remote tree: selecting under a filter', () => {
     expect(picked(host)).toEqual([]);
   });
 
+  it('says on a card too why its row cannot be selected', async () => {
+    const host = await showFiles((one) => one.cardBelow.set(5000));
+    await filter(host, byName('file 30'));
+    const blocked = document.querySelector<HTMLElement>('.sizer [aria-disabled=true]')!;
+    const problem = blocked.closest<HTMLElement>('[data-wj-grid-problem]');
+    expect(problem?.dataset['wjGridProblem']).toBe(T.rowTreeNotLoaded);
+    await serve(host);
+    expect(document.querySelector('.sizer input[aria-disabled=true]')).toBeNull();
+  });
+
   it('unselects the matches of one that is read in part', async () => {
     const host = await showFiles();
     await filter(host, byName('file 1'));

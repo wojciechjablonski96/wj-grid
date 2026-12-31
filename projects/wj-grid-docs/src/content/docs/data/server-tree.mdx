@@ -48,7 +48,9 @@ readonly files = wjGridRemoteTree<FileEntry>({
 | `total` | how many rows are directly under that parent, on all the pages |
 | `rowCount` | how many rows of all levels match; the grid reads it for the top only |
 
-Only `rows` is needed. A [paginator](../../data/pages/) needs the `total` of the top: it counts the rows at the top, and an open row is on its page in full.
+Only `rows` is needed. `files.total` is the `rowCount` of the last answer for the top.
+
+A [paginator](../../data/pages/) needs the `total` of the top. It counts only the rows at the top: what is under an open row is on the same page, however long it is.
 
 ## Filters
 
@@ -63,15 +65,15 @@ With a filter or a search, `load` must answer with the rows that match **and tho
 - Opening a row asks for the first rows under it at once: as many as the `pageSize` of `wjGridRemoteTree`. The next come as people near the end of what is there, or press "Show more".
 - Rows that are open from the start, or by `openAllRows()`, are read one at a time, and only near the view. Closing a row gives up what it asked for, and keeps what came.
 - A row whose load fails says so, with "Try again". The others stay as they are.
-- In a grid as tall as its rows all of them are in view, so only the rows that people open, and those above a match, are read by themselves. The others have "Show more".
+- In a grid as tall as its rows all of them are in view, so only the rows that people open, and the dimmed ones, are read by themselves. The others have "Show more".
 
 ## Select
 
 With `rowSelection="multiple"`, **a selected row stands for all that is in it**, read or not. Its id in `selectedKeys` is all that you get for the rows that are not here, so read the id of a folder as the whole folder.
 
 - What a filter hides is in it too. When you ask people to confirm, name the folder: "Delete Photos and all that is in it?".
-- Rows that come under a selected one are selected with it.
-- Unselecting one row takes out those above it. The others that are here stay selected; **those that were not read are not selected any more**.
+- Rows that come under a selected one are selected with it. An id that you add to `selectedKeys` yourself does not select the rows already here under it, only those that come later: set the selection before the rows are read.
+- Unselecting one row takes out those above it. The other rows that were selected with them stay selected if they are here; **those that were not read are not selected any more**.
 - A dimmed row selects the matches under it, once all of them are here.
 
 `treeSelection="self"` selects each row alone.
@@ -85,7 +87,7 @@ With `rowSelection="multiple"`, **a selected row stands for all that is in it**,
 ## Limits
 
 - `groupBy` and `lazyChildren` do nothing here.
-- Ctrl+A and the checkbox in the header take the rows that came.
+- Ctrl+A and the checkbox in the header take the rows that came. Each folder among them stands for all that is in it, read or not.
 - With pages, [row numbers](../../rows/numbers/) are on the first one only.
 - A [file](../../out/files/) and a [print](../../out/print/) have the rows that came, unless you give them all.
 

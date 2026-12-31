@@ -303,8 +303,10 @@ export class RowSelection implements KeyHandler {
 
   /** Selects rows that no key and no click picked: nothing is announced (#286, D9). */
   addSilently(keys: readonly unknown[]): void {
-    if (keys.length > 0) {
-      this.selectedKeys.set(withRange(this.selectedKeys(), keys));
+    const selected = withRange(this.selectedKeys(), keys);
+    // Rows that are read again are selected already, and the app is not told of nothing.
+    if (!areSameKeys(selected, this.selectedKeys())) {
+      this.selectedKeys.set(selected);
     }
   }
 

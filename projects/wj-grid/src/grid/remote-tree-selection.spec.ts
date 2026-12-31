@@ -1,5 +1,6 @@
 import { settle } from './testing/grid-dom';
 import {
+  cellsNamed,
   DOCS,
   MEDIA,
   open,
@@ -67,6 +68,57 @@ describe('remote tree: a selected row stands for all that is in it', () => {
     host.remote.update((rows) => rows.map((row) => (row.id === 4 ? { ...row, folder: 50 } : row)));
     await settle();
     expect(picked(host)).toEqual([MEDIA, 4, 50, 500]);
+  });
+
+  it('selects all that is in a folder that moves under a selected row', async () => {
+    const host = await showFiles();
+    await open(host, MEDIA);
+    await open(host, PHOTOS);
+    await pick('Docs');
+    host.remote.update((rows) =>
+      rows.map((row) => (row.id === PHOTOS ? { ...row, folder: DOCS } : row)),
+    );
+    await settle();
+    expect(picked(host)).toEqual([DOCS, PHOTOS, 300, 301, 302]);
+    expect(stateOf('Docs')).toBe('all');
+  });
+
+  it('selects the rows that came while their page was not shown', async () => {
+    const host = await showFiles((one) => {
+      one.paginator.set('pages');
+      one.pageSize.set(2);
+    });
+    await pick('Docs');
+    host.openRows.set({ [DOCS]: true });
+    await settle();
+    const content = host.waiting().find(({ of }) => of === DOCS)!;
+    host.pageIndex.set(1);
+    await settle();
+    await host
+      .waiting()
+      .find(({ of }) => of === null)!
+      .answer();
+    expect(cellsNamed('readme')).toHaveLength(1);
+    await content.answer();
+    host.pageIndex.set(0);
+    await settle();
+    await serve(host);
+    expect(cellsNamed('file 100')).toHaveLength(1);
+    expect(host.selectedKeys()).toContain(100);
+    expect(stateOf('Docs')).toBe('all');
+  });
+
+  it('writes nothing when the rows of a selected one are read again', async () => {
+    const host = await showFiles();
+    await pick('Docs');
+    await open(host, DOCS);
+    const before = host.selectedKeys();
+    host.sort.set([{ columnId: 'name', direction: 'asc' }]);
+    await settle();
+    await host.waiting()[0].answer();
+    await host.waiting()[0].answer();
+    expect(cellsNamed('file 100')).toHaveLength(1);
+    expect(host.selectedKeys()).toBe(before);
   });
 
   it('keeps the key of a row that leaves a selected one', async () => {

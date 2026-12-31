@@ -143,6 +143,11 @@ export class TreeRows<T> {
   /** How many matching rows each row has under it, by its key (D9). */
   readonly countsUnder = computed(() => countsUnder(this.inOrder(), (key) => this.isMatch(key)));
 
+  /** How many rows under each one miss some of theirs: once for all, as every row shown asks. */
+  private readonly gapsUnder = computed(() =>
+    countsUnder(this.inOrder(), (key) => this.isPartial(this.nodeWith(key))),
+  );
+
   constructor(private readonly inputs: TreeRowsInputs<T>) {
     const { remote, topCountOf } = inputs;
     this.server = new ServerTree({ remote, topCountOf, topRows: () => this.tree().roots });
@@ -303,13 +308,17 @@ export class TreeRows<T> {
   }
 
   /**
-   * Those of the rows that came which are under one of `selected`: the nearest above that matches
-   * decides (#885, D13).
+   * Those of the rows that came, with all under them, which are under one of `selected`: the
+   * nearest above that matches decides (#885, D13).
    */
   underSelected(came: readonly unknown[], selected: readonly unknown[]): readonly unknown[] {
     const news = new Set(came);
     const all = new Set(selected);
     const found = this.inOrder().filter(({ key, parent }) => {
+      if (parent && news.has(parent.key)) {
+        // A row that moved brought those under it, whose own parent is the same.
+        news.add(key);
+      }
       const isFound = news.has(key) && !this.isContext(key) && all.has(this.deciderFrom(parent));
       if (isFound) {
         all.add(key);
@@ -346,7 +355,7 @@ export class TreeRows<T> {
 
   /** Whether some rows at any depth under one are not here. */
   private hasGapFrom(node: TreeRow<T>): boolean {
-    return withDescendants([node]).some((one) => this.isPartial(one));
+    return this.isPartial(node) || this.gapsUnder().has(node.key);
   }
 
   private isMatch(key: unknown): boolean {
