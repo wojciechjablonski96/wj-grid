@@ -65,6 +65,7 @@ describe('the lines of a paragraph, each drawn alone', () => {
     ['abc שלום!', 'def'],
     ['שלום abc!', 'def'],
     ['שלום abc!', '12'],
+    ['שלום abc ❤️', '12'],
     ['שלום abc!', '۱۲'],
     ['שלום abc!', '٢٠'],
     ['שלום abc!', 'עולם'],
@@ -74,6 +75,11 @@ describe('the lines of a paragraph, each drawn alone', () => {
   ])('have the order that they have in it: %s | %s', (...lines) => {
     const { isRtl } = paragraphsOf(lines.join(' '))[0];
     expect(apart(lines, isRtl)).toEqual(together(lines, isRtl));
+  });
+
+  // Not compared with the browser: WebKit puts this sign on the other side than Unicode asks for.
+  it('have a sign between Arabic numbers in the order of the numbers', () => {
+    expect(inTheirParagraph(['٢٠٢٥ -', '٢٠٢٦'], false)).toEqual(['٢٠٢٥ -\u200f', '٢٠٢٦']);
   });
 
   it('stay as they are where nothing before or after them counts', () => {

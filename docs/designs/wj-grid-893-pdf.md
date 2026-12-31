@@ -183,9 +183,9 @@ footer and the page numbers are those of the browser.
   The browser alone puts such a line in order, so it is right by construction. But in a paragraph it also looks at the
   lines around it: in "الفترة من 10-20" the Arabic letters turn the two numbers, also on the next line. So a line that
   starts or ends with digits or signs gets a mark for the letters around it, where these change its order (`U+200E`,
-  `U+200F` or `U+061C`), and keeps it when it is copied. Two cases are left out, and may have a sign or a number on
-  the wrong side of the line: a paragraph with embeddings or isolates that is broken in lines, and one where an Arabic
-  digit after a word of another direction is next to the break.
+  `U+200F` or `U+061C`), and keeps it when it is copied. Three cases are left out, and may have a sign on the wrong side
+  of the line: a broken paragraph with embeddings or isolates, a line that starts with a sign after one that ends with
+  Arabic digits, and a pair of brackets that opens on one line and closes on another.
 
   In Helvetica the narrow no-break space of French numbers is written as a no-break one. The minus sign of Swedish
   ones (`U+2212`) gets a code of its own: WinAnsi has none for it, but every reader has the glyph.

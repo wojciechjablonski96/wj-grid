@@ -7,12 +7,14 @@ const ARABIC_LETTER_MARK = '\u061c';
 /** What is inside one of these does not count for what follows. */
 const EMBEDDING_OR_ISOLATE = /[\u202a-\u202e\u2066-\u2069]/;
 const EVERY_LETTER = new RegExp(`[${STRONG}]`, 'gu');
+/** For the signs at their sides Arabic digits are letters from right to left. */
+const EVERY_LETTER_OR_ARABIC_DIGIT = new RegExp(String.raw`[${STRONG}\u0660-\u0669]`, 'gu');
 const LETTER_OR_DIGIT = new RegExp(String.raw`[${STRONG}\p{Nd}]`, 'u');
 /** A digit or a sign before the first letter. */
 const STARTS_WITHOUT_LETTER = new RegExp(String.raw`^\s*[^\s${STRONG}]`, 'u');
 /** Digits with the direction of the letter before them: all but the Arabic ones. */
 const GOES_ON = /(?![\u0660-\u0669])\p{Nd}/u;
-const ENDS_WITH_SIGN = new RegExp(String.raw`[^\s\p{M}\p{Nd}${STRONG}]\s*$`, 'u');
+const ENDS_WITH_SIGN = new RegExp(String.raw`[^\s\p{M}\p{Nd}${STRONG}]\p{M}*\s*$`, 'u');
 /** After these letters digits have an order of their own. */
 const ARABIC = /[\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}\u061c]/u;
 
@@ -25,12 +27,13 @@ export function inTheirParagraph(lines: readonly string[], isRtl: boolean): read
   if (!hasTwoDirections(lines, isRtl)) {
     return lines;
   }
-  const last = lastLetters(lines, own);
+  const last = lastOf(EVERY_LETTER, lines, own);
+  const lastBySign = lastOf(EVERY_LETTER_OR_ARABIC_DIGIT, lines, own);
   const next = nextLetters(lines, last);
   return lines.map((line, index) => {
     const before = STARTS_WITHOUT_LETTER.test(line) && last[index] !== own ? last[index] : '';
     // A sign has the direction of the letters at its sides only if it is the same for both.
-    const side = directionOf(last[index + 1]);
+    const side = directionOf(lastBySign[index + 1]);
     const isBetween = side !== own && next[index] === side;
     const after = isBetween && ENDS_WITH_SIGN.test(line) ? side : '';
     return before + line + after;
@@ -46,11 +49,11 @@ function hasTwoDirections(lines: readonly string[], isRtl: boolean): boolean {
   );
 }
 
-/** The mark of the last letter before each line, and before the end. */
-function lastLetters(lines: readonly string[], own: string): readonly string[] {
+/** The mark of the last of these characters before each line, and before the end. */
+function lastOf(characters: RegExp, lines: readonly string[], own: string): readonly string[] {
   const marks = [own];
   for (const line of lines) {
-    const letter = line.match(EVERY_LETTER)?.at(-1);
+    const letter = line.match(characters)?.at(-1);
     marks.push(letter ? markOf(letter) : marks.at(-1)!);
   }
   return marks;
