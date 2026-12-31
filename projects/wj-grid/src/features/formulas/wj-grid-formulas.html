@@ -1,1 +1,9 @@
-<!-- The grid shows the results. -->
+<!-- The grid shows the results. It puts this field in the cell where a formula is written. -->
+<ng-template #field let-edited let-rtl="rtl">
+  <wj-grid-formula-field
+    [field]="edited.editor"
+    [label]="edited.label"
+    [lineId]="edited.context.errorId"
+    [rtl]="rtl"
+  />
+</ng-template>

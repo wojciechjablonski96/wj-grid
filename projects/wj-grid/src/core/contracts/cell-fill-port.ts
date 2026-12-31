@@ -3,6 +3,7 @@ import type { DataItem } from '../logic/group-rows';
 import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { CellPlace, CellRect } from '../logic/cell-range';
 import type { RowCounts } from '../logic/row-sections';
+import type { FormulaBlocks } from '../logic/formula-writing';
 import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { CellPage } from './cell-selection-port';
@@ -42,6 +43,8 @@ export interface CellFillPort<T> extends CellDragPort {
   mayWrite(row: T, columnId: string): boolean;
   /** Whether a cell is under another one, which shows nothing of it (#288). */
   isCovered(row: T, columnId: string): boolean;
+  /** Moves formulas and reads those of a text (#887). */
+  readonly formulas: FormulaBlocks;
   /** Tells the app what to change. */
   emit(change: WjGridCellsChange<T>): void;
 }

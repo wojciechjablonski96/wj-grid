@@ -177,6 +177,11 @@
                   />
                 }
               </div>
+            } @else if (edited.editor.kind === 'formula') {
+              <ng-container
+                [ngTemplateOutlet]="edited.editor.template"
+                [ngTemplateOutletContext]="{ $implicit: edited, rtl: isRtl() }"
+              />
             } @else if (edited.editor.kind === 'search') {
               <wj-grid-option-search
                 [list]="edited.editor.list"

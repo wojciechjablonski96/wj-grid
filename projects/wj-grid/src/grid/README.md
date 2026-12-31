@@ -25,7 +25,7 @@ that took it, tested by `note-places.spec.ts` and the four `cell-notes*.spec.ts`
 (`calculated-places.ts`: the `CalculatedColumnsPort` the grid registers, the columns the component made, and its items in the menu of a header,
 tested by `calculated-places.spec.ts`, `calculated-columns.spec.ts` and `calculated-writing.spec.ts`, #886), `FormulaPlaces`
 (`formula-places.ts`: the `CellFormulasPort` the grid registers, the columns with results and the addresses that the row numbers show,
-tested by `formulas.spec.ts`, `formula-parts.spec.ts` and `formula-addresses.spec.ts`; `formula-warnings.ts` says in dev mode that the component is missing, #887), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
+tested by `formulas.spec.ts`, `formula-parts.spec.ts`, `formula-addresses.spec.ts`, `formula-copying.spec.ts` and `formula-field.spec.ts`; `formula-warnings.ts` says in dev mode that the component is missing, #887), `ColumnWindow` (`column-window.ts`: the columns a data row renders,
 the kept ones and the gaps, #267), `RowLayout` (`row-layout.ts`: where each row sits, #268) and
 `RowMeasure` (`row-measure.ts`: the observer of rows sized by their content, with the
 `MeasuredRow` directive in `measured-row.ts`, #268) and `DataScroll` (`data-scroll.ts`: the scroll

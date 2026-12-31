@@ -1,6 +1,7 @@
 import { isControlColumn } from '../../core/logic/control-columns';
 import type { CellClipboardPort } from '../../core/contracts/cell-clipboard-port';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
+import { hasFormulaAt } from '../../core/logic/cell-change';
 import { mayBeEditable } from '../../core/logic/cell-fill';
 import { type CopiedCells, type ExactValue, pasteBlock } from '../../core/logic/cell-paste';
 import { type CellRect, isSameRect } from '../../core/logic/cell-range';
@@ -161,8 +162,15 @@ export class CellClipboard<T> implements KeyHandler {
     return columns.map((column) =>
       covered.has(column.id)
         ? { text: '', exact: null }
-        : { text: column.text(row), exact: { value: column.value(row) } },
+        : { text: column.text(row), exact: this.exactOf(row, column) },
     );
+  }
+
+  private exactOf(row: T, column: WjGridResolvedColumn<T>): ExactValue {
+    const value = column.value(row);
+    return hasFormulaAt(column, row)
+      ? { value, formula: this.port.formulas.lift({ row, columnId: column.id }) }
+      : { value };
   }
 
   private onPaste(event: ClipboardEvent): void {
@@ -185,6 +193,7 @@ export class CellClipboard<T> implements KeyHandler {
       columns: this.port.columnModel.resolved(),
       locale: this.port.intl.locale(),
       texts: this.port.intl.texts(),
+      formulas: this.port.formulas,
     });
     if (pasted > 0) {
       this.port.selection.select(

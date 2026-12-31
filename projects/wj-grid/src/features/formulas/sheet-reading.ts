@@ -1,7 +1,7 @@
 import type { FormulaResult } from '../../core/logic/formula-cell';
 import type { FormulaReader } from '../../core/logic/formula-reader';
 import { FormulaRevision } from '../../core/logic/formula-revision';
-import type { SheetCell, SheetColumn } from '../../core/logic/formula-sheet';
+import type { SheetCell, SheetColumn, TriedCell } from '../../core/logic/formula-sheet';
 import type { SheetRows } from '../../core/logic/sheet-rows';
 import type { SourceColumn } from './sheet-source';
 
@@ -28,6 +28,11 @@ export class SheetReading {
 
   resultOf(row: unknown, columnId: string): FormulaResult | null {
     return this.revision.resultOf(row, columnId);
+  }
+
+  /** The sheet with other values in some cells. */
+  trying(cells: readonly TriedCell<unknown>[]): FormulaRevision<unknown> {
+    return this.revision.trying(cells);
   }
 
   /**

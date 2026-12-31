@@ -1,5 +1,5 @@
 import { type ErrorHandler, type Signal, computed, signal } from '@angular/core';
-import { isSameValue } from '../../core/logic/cell-fill';
+import { isSameValue } from '../../core/logic/same-value';
 import {
   activeOption,
   foldOptions,

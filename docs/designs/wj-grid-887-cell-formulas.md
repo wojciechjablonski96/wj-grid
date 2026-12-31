@@ -48,7 +48,9 @@ value.
 - A formula can be written with the keyboard, the pointer and a finger.
 - No text can run code, or stop the page, whoever wrote it.
 - One edit in 50,000 rows with a running total is drawn within 100 ms on the machine of the bench.
-- An app without the component pays at most 1 kB gzip, measured on a built app before and after each PR.
+- An app without the component pays at most 1 kB gzip, measured on a built app before and after each PR. Not met:
+  it pays 1.8 kB, 0.7 for the results and 1.1 for copying and writing. What is left is where the grid reads, copies
+  and edits cells; the language, the calculation and the field come with the component.
 
 ## Non-Goals
 
@@ -174,6 +176,7 @@ value.
   - A formula that is wrong by its form, names or kinds is refused and counted. One that makes a circle is written and
     shows its error (D13): in a block, whether there is a circle is known only when all the cells are in. So is one
     that is right and reads a wrong cell.
+  - A formula that is refused leaves its cell as it was, so the rest of the block is read again with that.
 
 - **D10. A formula is a value like the others for what writes.**
   - Delete clears a cell with a formula, right or wrong, if the cell can be edited. In a column whose own cells cannot
@@ -223,7 +226,7 @@ value.
     | a file                                                                | what is on the screen: blanks, for the totals too                    |
 
   - A key without a row that was in the text when it was opened is accepted: a person may correct one part of a
-    formula and leave the other. A new one is refused.
+    formula and leave the other. A new one is refused, also when its row went while the field was open.
   - A formula that is right and reads a wrong cell is accepted too: the other cell can be repaired next.
   - A formula with more than one thing wrong says the first of: its own fault (form, names, kinds, a missing row), a
     circle, a wrong cell that it reads. Of these it names the first one in its text, and in a range the first in the
@@ -252,8 +255,13 @@ value.
     one step. Yes/no and options are read as a paste reads them, by their text. A day is written `2026-12-31`, as a
     paste cannot read days. An empty text clears the cell.
   - A number or text field in which people typed `=…` by another way, such as F2 and Home, is read as a formula too.
+  - What an editor of the app gives (`editor` with a template) and the value of an option are data of the app: a text
+    with `=` among them is stored as it is, unchecked, like a formula in its rows.
+  - The field closes when nothing calculates any longer, as when `wj-grid-formulas` goes. What was typed is not saved,
+    and that is announced. A field of the grid stays, and takes no formula from then on.
   - The menu of the cell (`cellMenu`), where the app has it, has "Write formula…" beside "Edit". It is the way for a
-    finger, which has no key `=` before a field is open.
+    finger, which has no key `=` before a field is open. A cell with a formula has only "Edit", which opens the
+    same field.
   - **Addresses stay as they were when the field opened,** for what is read and for a press on a cell. Otherwise a row
     that comes above meanwhile would turn the `[Price]12` on the screen into another cell. The column of row numbers
     shows those addresses too, for as long as the field is open; a row that came later has no number until then.
@@ -361,30 +369,33 @@ value.
       readonly columns: Signal<readonly WjGridColumn<unknown>[]>;
       /** The number of a row in the sheet, or in the open draft (D15); `null` without one. */
       addressOf(row: unknown): number | null;
-      /** Starts a text in a cell, with the addresses as they are now. */
-      open(cell: FormulaCell): FormulaDraft;
-      /** Takes a formula from its cell, with its references as distances; `null` without one. */
-      lift(cell: FormulaCell): LiftedFormula | null;
+      /** Opens a cell for writing, with the addresses as they are now; `null` when nothing is calculated (D2). */
+      open(place: FormulaPlace): FormulaCell | null;
+      /** Takes the formula of a cell, with its references as distances. */
+      lift(place: FormulaPlace): LiftedContent;
       /** Reads what a block writes, with all of it in place. */
-      readBlock(cells: readonly FormulaEntry[]): readonly FormulaReading[];
+      readBlock(entries: readonly FormulaEntry[]): readonly FormulaReading[];
       readonly texts: Signal<WjGridFormulaTexts>;
     }
 
-    export interface FormulaCell {
+    export interface FormulaPlace {
       readonly row: unknown;
       readonly columnId: string;
     }
 
+    /** A formula that moves; `null` where formulas are not calculated: it can be placed nowhere (D2). */
+    export interface LiftedContent {
+      readonly lifted: LiftedFormula | null;
+    }
+
     /** What a block puts in a cell: a formula that moves, a text to read, or a value. */
-    export interface FormulaEntry extends FormulaCell {
-      readonly content: LiftedFormula | { readonly text: string } | { readonly value: unknown };
+    export interface FormulaEntry extends FormulaPlace {
+      readonly content: LiftedContent | { readonly text: string } | { readonly value: unknown };
     }
 
     /** What a text is, read as a formula of a cell. */
     export interface FormulaReading {
-      /** Whether the cell may get it: not the same for what is typed and what a block writes (D9, D13). */
-      readonly isAccepted: boolean;
-      /** `null` when it cannot be written: wrong by its form, its names or its kinds. */
+      /** `null` when the cell may not get it: not the same for what is typed and what a block writes (D9, D13). */
       readonly stored: string | null;
       readonly result: unknown;
       /** Also for one that is accepted: a circle in a block, a wrong cell that it reads. */
@@ -401,9 +412,27 @@ value.
       readonly shown: string;
       read(text: string): FormulaReading;
       /** What a press on a cell writes at the cursor; `null` when the press ends the editing. */
-      referenceTo(cell: FormulaCell, text: string, cursor: number): string | null;
+      referenceTo(place: FormulaPlace, text: string, cursor: number): string | null;
       /** The field is gone: kept, cancelled or destroyed. The addresses are live again. */
       close(): void;
+    }
+
+    /** A cell in which a formula can be written; the addresses stay as they are until it is closed. */
+    export interface FormulaCell {
+      /** What a text puts in the cell: a formula if it starts with `=`, or else a value. */
+      outcome(text: string): GivenValue | Refusal;
+      /** The field for formulas; a field of the grid can be on the cell in its place. */
+      field(start: FormulaFieldStart): FormulaEditor;
+      close(): void;
+    }
+
+    /** The field for a formula, an `EditorField` that the component draws. */
+    export interface FormulaEditor extends EditorField {
+      readonly kind: 'formula';
+      readonly start: string;
+      readonly template: TemplateRef<unknown>;
+      /** Shows why the text is refused; whether the field did not say it already. */
+      explain(refusal: string): boolean;
     }
 
     /** What a grid gives `wj-grid-formulas`. */
@@ -411,6 +440,8 @@ value.
       bind(formulas: CellFormulas, onGone: () => void): (() => void) | null;
       /** The input, as the app gave it. */
       readonly appColumns: Signal<readonly WjGridColumn<unknown>[]>;
+      /** The columns that people calculate, which formulas cannot name (D4). */
+      readonly calculated: Signal<readonly NamedColumn[]>;
       /** All the rows of the app, in its order. */
       readonly rows: Signal<readonly unknown[]>;
       /** `null` without a `rowId`. */
@@ -422,6 +453,9 @@ value.
 
   - `grid/formula-places.ts` has the one place for it, as `grid/calculated-places.ts`, and says "no formula" when it
     is empty. The features ask it, and never the component.
+  - The field of D15 is drawn by the component: the grid puts the template of a `FormulaEditor` in the cell, and hears
+    its keys as those of any other field. So only the apps that use formulas have its code. `FormulaDraft` stays
+    behind it, in `features/formulas/`.
   - `EditorField` (`core/contracts/cell-editing-port.ts`) gets the selection of the text, to select what is wrong and
     to write at the cursor.
   - `storedExpression` leaves out the `=` and has a fixed limit: the code of formulas puts the `=` back, and gives its
@@ -507,14 +541,15 @@ that comes late, goes, or is a second one; rows of a server.
 | File                                                                                    | Change                       |
 | :-------------------------------------------------------------------------------------- | :--------------------------- |
 | `core/logic/cell-fill.ts`, `cell-paste.ts`, `features/cell-selection/cell-clipboard.ts` | formulas that move           |
-| `core/logic/cell-editor.ts`, `features/editing/`, `core/contracts/cell-editing-port.ts` | the field, the line under it |
+| `core/logic/cell-editor.ts`, `features/editing/`, `core/contracts/formula-editor.ts`    | where the field opens        |
+| `features/formulas/`                                                                    | the field, the line under it |
 | `core/model/wj-grid-column-base.ts`, `public-api.ts`                                    | both are public              |
 
 **4. Pointing and docs** (D20).
 
 | File                                                                   | Change                                  |
 | :--------------------------------------------------------------------- | :-------------------------------------- |
-| `core/logic/formula-insertion.ts`, `features/editing/`                 | the press that writes a reference       |
+| `core/logic/formula-insertion.ts`, `features/formulas/`                | the press that writes a reference       |
 | `wj-grid-docs`: a page "Formulas"; `wj-grid-examples`: `cell-formulas` | docs, with the table of D4; the example |
 | `docs/designs/README.md`, `docs/analysis/10-wj-grid.md`                | the entry, the roadmap                  |
 

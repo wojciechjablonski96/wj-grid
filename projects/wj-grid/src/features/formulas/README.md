@@ -4,8 +4,8 @@
 
 `WjGridFormulas` (`wj-grid-formulas.ts`, #887) is a sibling of the grid that calculates the formulas in its cells, such
 as `=[price]"R-4" * 1.5`, in the columns with `formulas`. The row keeps the formula. What the grid shows, sorts,
-filters, groups, adds up, finds, copies and exports is the result. **Not public yet:** a pasted or typed formula is still
-the same text everywhere, so it is exported with the part that writes and copies them.
+filters, groups, adds up, finds, copies and exports is the result. The parts of the grid that fill, copy, paste and edit cells write the formulas, and ask here what a
+text is.
 
 ## Interface
 
@@ -18,6 +18,15 @@ the same text everywhere, so it is exported with the part that writes and copies
 - `SheetResults` (`sheet-results.ts`): the result of a cell, and its row's address, as signals. It makes a
   `SheetReading` (`sheet-reading.ts`), one revision of the sheet, from a `SheetSource` (`sheet-source.ts`), what stays
   the same while only the rows change.
+- `FormulaWriting` (`formula-writing.ts`): reads what people write before it is saved. `lift` and `readBlock` are for
+  copies and fills, with the whole block in place but for what is refused; `open` is for a field, and keeps the addresses of that moment until
+  its draft is closed. Its words are in `../../core/logic/formula-problem-text.ts`.
+- `WrittenCell` (`written-cell.ts`): the `FormulaCell` that the grid edits, over such a draft. `outcome` says what a text puts in the
+  cell, a formula or a value (`../../core/logic/written-value.ts`), or why it is refused.
+- `FormulaField` (`formula-field.ts`): the field for a formula. `start` is its first text, `line()` the result or what is wrong, half a
+  second after the last `onInput`; `explain` shows why a text is refused; `end()` silences it.
+- `WjGridFormulaField` (`wj-grid-formula-field.ts`, not public): draws a `FormulaField`. The template of `WjGridFormulas` has it, and
+  the grid puts that template in the cell; the keys are heard by `../editing`.
 - The language and the calculation are in `../../core/logic/formula-*.ts`; `FormulaRevision` is where they start.
 - What a cell holds, and whether it is wrong, goes with a replaced column under a symbol
   (`../../core/logic/cell-facts.ts`). `resolveColumn` makes `stored` and `isWrong` of it.
@@ -31,10 +40,13 @@ the same text everywhere, so it is exported with the part that writes and copies
 - What writes compares and sends `stored`, never `value`: a result must not take the place of a formula (D10).
 - A wrong formula is a blank with the sign of an error. The functions of the app get `null` for it, and its `format` is
   not called. A total over it is a blank too (D13).
+- A text that is wrong is not saved, but for what can be repaired elsewhere: a wrong cell that it reads, a key without
+  a row that was there when the field opened, and a circle that a block makes (D9, D13).
 - A day is given as `YYYY-MM-DD`, also in a column whose other cells hold a `Date` (D3).
 - The values of a column are read once for each change of the rows, and only when a formula names the column.
 - A row that is not in `rows` (a pinned one, one from before a change) is calculated with its own cells, each time it
   is asked for, and has no address.
+- The code of the field is reached only from `WjGridFormulas`: an app without formulas does not have it.
 - With the rows of a server nothing is calculated: formulas are shown as texts, with a dev warning (D18).
 - A column of texts with a `format` has no formulas, with a dev warning (D2).
 
@@ -44,5 +56,7 @@ the same text everywhere, so it is exported with the part that writes and copies
 
 ## Verification
 
-- `formula-columns.spec.ts`, `formula-warnings.spec.ts`; on a real grid, `../../grid/formulas.spec.ts`,
-  `../../grid/formula-parts.spec.ts`, `../../grid/formula-addresses.spec.ts` and `../../grid/formula-warnings.spec.ts`.
+- `formula-columns.spec.ts`, `formula-field.spec.ts`, `formula-warnings.spec.ts`, `formula-writing.spec.ts`,
+  `../../core/logic/written-value.spec.ts`; on a real grid, `../../grid/formulas.spec.ts`,
+  `../../grid/formula-parts.spec.ts`, `../../grid/formula-addresses.spec.ts`, `../../grid/formula-copying.spec.ts`,
+  `../../grid/formula-field.spec.ts` and `../../grid/formula-warnings.spec.ts`.

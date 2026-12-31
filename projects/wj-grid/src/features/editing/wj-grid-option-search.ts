@@ -18,7 +18,7 @@ import { hasAnyModifier, isComposingKey } from '../../core/logic/key-modifiers';
 import { longestLabels } from '../../core/logic/option-search';
 import { visibleRange } from '../../core/logic/visible-range';
 import type { WjGridEditorOption } from '../../core/model/wj-grid-editor-base';
-import { whenPageMoves } from './editing-popover';
+import { whenPageMoves } from '../../core/services/editing-popover';
 import { ListPlacement } from './list-placement';
 import type { OptionList } from './option-list';
 import type { Typing } from './option-loads';

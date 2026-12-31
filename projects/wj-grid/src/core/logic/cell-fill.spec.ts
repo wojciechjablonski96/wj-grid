@@ -1,5 +1,6 @@
 import type { WjGridColumnBase } from '../model/wj-grid-column-base';
 import { fillChanges, isEditableAt, mayBeEditable } from './cell-fill';
+import { formulaColumn } from './formula-column.testing';
 import { resolveColumn } from './resolve-column';
 import { WJ_GRID_EN } from '../i18n/wj-grid-texts';
 
@@ -44,6 +45,16 @@ describe('fillChanges with `validate` (#280)', () => {
     expect(changes.map((change) => change.row.id)).toEqual([1]);
     expect(refused).toBe(1);
     expect(fillChanges(rows(1), rows(1), [column])).toEqual({ changes: [], refused: 0 });
+  });
+});
+
+describe('fillChanges with formulas (#887, D7)', () => {
+  it('refuses a formula where none is calculated, and repeats the values', () => {
+    const column = formulaColumn({ '=1+1': 2 });
+    const targets = [{ value: 5 }, { value: 6 }];
+    const { changes, refused } = fillChanges([{ value: '=1+1' }, { value: 3 }], targets, [column]);
+    expect(changes.map(({ row, value }) => [row, value])).toEqual([[targets[1], 3]]);
+    expect(refused).toBe(1);
   });
 });
 

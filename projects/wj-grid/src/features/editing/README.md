@@ -4,7 +4,7 @@
 
 Editing one cell (#279): Enter, F2, typing, a double click or Edit in its menu open a control over the cell, and the app is told
 the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing.md`. A long list of options is searched in the cell
-(#786): `docs/designs/wj-grid-786-searchable-options.md`.
+(#786): `docs/designs/wj-grid-786-searchable-options.md`. In a column with `formulas` the key `=` opens a field for a formula (#887, D15): `docs/designs/wj-grid-887-cell-formulas.md`.
 
 ## Interface
 
@@ -29,7 +29,10 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 - `WjGridOptionSearch` (`wj-grid-option-search.ts`, #786): draws that list in a popover, and its field, an `EditorField` without `text()`.
   `ListPlacement` (`list-placement.ts`) keeps the popover beside the cell.
 - `WjGridCellMessage` (`wj-grid-cell-message.ts`): the line under the cell that says why a value cannot be kept, for the grid's controls and
-  the app's (#280). `editing-popover.ts` places it, and the large text.
+  the app's (#280). `../../core/services/editing-popover.ts` places it, and the large text.
+- The field for a formula (#887) is a `FormulaEditor` (`../../core/contracts/formula-editor.ts`): `CellFormulas` gives it, and the grid puts
+  its template in the cell. It is made and drawn in `../formulas`.
+- `fieldOutcome` (`field-outcome.ts`): what the text of a field puts in the cell, a formula or a value, or why it is refused. It changes nothing.
 - What each cell is edited with, what it starts with and what its text means: `core/logic/cell-editor.ts`.
 
 ## Invariants
@@ -46,6 +49,10 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 - The popover of the list chooses its side again only when the cell or the window moves, with room for the reason of a refusal, which it
   holds itself.
 - The text is searched while an input method composes it, and never written back to the field: that would disturb the composition.
+- A text that starts with `=` is a formula in every field of a column with `formulas`; any other one is a value, read as the column's own
+  field reads it (`core/logic/written-value.ts`). `validate` is asked about the result.
+- While a field in which a formula can be written is open, its `FormulaCell` keeps the numbers of the rows; it is closed with the field, however that ends.
+- Where formulas are not calculated, a cell with one is not opened; it can be cleared (#887, D2).
 - The app's own control stays open while focus is outside the grid; every other one ends.
 
 ## Side Effects
@@ -58,6 +65,7 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 ## Verification
 
 - `../../core/logic/cell-editor.spec.ts` and the DOM spec `../../grid/cell-editing.spec.ts`
+- Formulas: the DOM spec `../../grid/formula-field.spec.ts`
 - The list: `../../core/logic/option-search.spec.ts`, `option-list.spec.ts`, `option-loads.spec.ts` and the DOM specs
   `../../grid/option-{search,loading,paste}.spec.ts`
-- Run: `ng test wj-grid --include='**/{cell-edit*,option-*}.spec.ts'`
+- Run: `ng test wj-grid --include='**/{cell-edit*,formula-field,option-*}.spec.ts'`

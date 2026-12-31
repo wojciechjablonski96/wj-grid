@@ -1,0 +1,24 @@
+@let line = field().line();
+<div #panel class="panel" popover="manual">
+  <textarea
+    #control
+    class="control"
+    autocapitalize="off"
+    autocomplete="off"
+    autocorrect="off"
+    dir="ltr"
+    spellcheck="false"
+    [value]="field().firstText"
+    [attr.aria-label]="label()"
+    [attr.aria-invalid]="line.isWrong ? 'true' : null"
+    [attr.aria-describedby]="lineId()"
+    (input)="field().onInput(control.value)"
+  ></textarea>
+  <p
+    class="line"
+    role="status"
+    [id]="lineId()"
+    [class.problem]="line.isWrong"
+    [textContent]="line.text"
+  ></p>
+</div>

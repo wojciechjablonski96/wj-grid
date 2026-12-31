@@ -1,5 +1,5 @@
 import type { WjGridEditorOption } from '../model/wj-grid-editor-base';
-import { isSameValue } from './cell-fill';
+import { isSameValue } from './same-value';
 
 /* Finding one option of a list by its label (#786, D4 and D5). A text given here is trimmed and folded. */
 

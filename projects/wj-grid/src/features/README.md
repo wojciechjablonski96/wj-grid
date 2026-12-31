@@ -9,7 +9,7 @@ and DOM focus), `tooltip/`, `resizing/`, `reordering/` (move mode and mouse drag
 group), `pinning/` (the pin items of the header menu), `menu/` (the menus of headers and of cells, #265 and #278), `column-chooser/`,
 `pagination/` (`WjGridPaginator`, the public sibling component that pages the rows, #269), `side-panel/` (`WjGridSidePanel`, the columns and the filters in view, #292), `status-bar/` (`WjGridStatusBar`, another
 sibling, #292), `find/` (`WjGridFind`, another sibling, which marks a text and goes to its matches, #882), `notes/`
-(`WjGridNotes`, another sibling, which shows notes on the cells and writes them, #892), `calculated-columns/` (`WjGridCalculatedColumns`, another sibling, which makes the columns that people calculate, #886), `formulas/` (`WjGridFormulas`, another sibling, which calculates the formulas in cells, not public yet, #887), `sparkline/` (`WjGridSparkline`, a small chart for a cell or a page, #890) and
+(`WjGridNotes`, another sibling, which shows notes on the cells and writes them, #892), `calculated-columns/` (`WjGridCalculatedColumns`, another sibling, which makes the columns that people calculate, #886), `formulas/` (`WjGridFormulas`, another sibling, which calculates the formulas in cells, #887), `sparkline/` (`WjGridSparkline`, a small chart for a cell or a page, #890) and
 `cards/` (the template of the card layout, #328). Each holds the class that owns that interaction
 and, when it has one, its Angular component.
 

@@ -3,13 +3,20 @@ import type { WjGridColumn } from '../angular/wj-grid-column';
 import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { WjGridFormulaTexts } from '../i18n/formula-texts';
 import type { NamedColumn } from '../logic/expression-notation';
+import type { FormulaBlocks, FormulaPlace } from '../logic/formula-writing';
+import type { FormulaCell } from './formula-editor';
 
 /** What `wj-grid-formulas` gives the grid (#887, D23). */
-export interface CellFormulas {
+export interface CellFormulas extends FormulaBlocks {
   /** The columns of the app, those with `formulas` replaced by ones that have the results. */
   readonly columns: Signal<readonly WjGridColumn<unknown>[]>;
-  /** The number of a row in the sheet; `null` for one that is not in `rows`. */
+  /**
+   * The number of a row in the sheet, which is that of the open field while there is one (D15);
+   * `null` for a row that is not in it.
+   */
   addressOf(row: unknown): number | null;
+  /** Begins to write in a cell; `null` when nothing is calculated (D2). */
+  open(place: FormulaPlace): FormulaCell | null;
   readonly texts: Signal<WjGridFormulaTexts>;
 }
 

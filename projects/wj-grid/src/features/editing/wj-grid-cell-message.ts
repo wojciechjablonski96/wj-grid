@@ -7,7 +7,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import { showAt, whenPageMoves } from './editing-popover';
+import { showAt, whenPageMoves } from '../../core/services/editing-popover';
 
 /**
  * The line under an edited cell that says why its value cannot be kept (#279, #280), for the

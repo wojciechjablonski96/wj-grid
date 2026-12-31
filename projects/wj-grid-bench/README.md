@@ -33,6 +33,8 @@ From the root:
   - **Measure sorting**: time from a sort to the settled render, on text, number and accented columns, median of 5;
   - **Measure calculated columns** (#886): time from a sort by a calculated number, by a calculated text and by
     the number they read to the settled render, median of 5;
+  - **Measure formulas** (#887): each row has the total of the rows above it. Time from one changed number, in the
+    first row and so in every total, and from a sort by the totals, to the next frame, median of 5;
   - **Measure changed rows** (#282): time from 100 changed rows, sorted by a text and by a number
     column, to the settled render; then with every row a new object. Target of the first two: 50 ms.
   - **Measure filtering**: time from a condition on a text column to the settled render, on unsorted

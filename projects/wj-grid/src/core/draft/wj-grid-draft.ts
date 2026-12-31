@@ -1,5 +1,5 @@
 import { type Signal, computed, linkedSignal } from '@angular/core';
-import { isSameValue } from '../logic/cell-fill';
+import { isSameValue } from '../logic/same-value';
 import type { WjGridCellChange, WjGridCellsChange } from '../model/wj-grid-cells-change';
 
 /** What a {@link wjGridDraft} is made of. */

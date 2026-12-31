@@ -1,11 +1,14 @@
 import type { ColumnSpan } from '../logic/column-spans';
 import type { ErrorHandler, Signal } from '@angular/core';
 import type { WjGridIntl } from '../angular/wj-grid-intl';
+import type { WjGridFormulaTexts } from '../i18n/formula-texts';
+import type { FormulaPlace } from '../logic/formula-writing';
 import type { RowCounts } from '../logic/row-sections';
 import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { ColumnReads } from './column-commands';
 import type { FocusCommands } from './focus-commands';
+import type { FormulaCell } from './formula-editor';
 import type { GestureCommands } from './gesture-commands';
 import type { TooltipCommands } from './tooltip-commands';
 
@@ -18,6 +21,16 @@ export interface EditorField {
    * for typing and nothing was written.
    */
   text(): string | null | undefined;
+  /** Marks a part of its text. */
+  select(start: number, end: number): void;
+}
+
+/** What writes formulas in cells (#887, D15). */
+export interface CellFormulaWriter {
+  /** `null` where formulas are not calculated: none can be written (D2). */
+  readonly texts: Signal<WjGridFormulaTexts | null>;
+  /** Begins to write in a cell; the addresses stay as they are until the cell is closed. */
+  open(place: FormulaPlace): FormulaCell | null;
 }
 
 /** What `CellEditing` reads of the grid and calls on other owners (ADR-0007). */
@@ -43,6 +56,7 @@ export interface CellEditingPort<T> {
   readonly cellSelection: Signal<boolean>;
   /** The id of the line that says why a value cannot be kept. */
   readonly errorId: string;
+  readonly formulas: CellFormulaWriter;
   readonly field: Signal<EditorField | undefined>;
   /** The field that searches a list (#786); what it has is in the `OptionList`. */
   readonly optionField: Signal<Pick<EditorField, 'focus'> | undefined>;

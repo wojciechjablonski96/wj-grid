@@ -2,30 +2,22 @@ import { type Signal, type WritableSignal, computed, signal } from '@angular/cor
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import { WJ_GRID_FORMULAS_EN, WJ_GRID_FORMULAS_IT } from '../../core/i18n/formula-texts';
 import { WJ_GRID_EN, WJ_GRID_IT } from '../../core/i18n/wj-grid-texts';
-import type { NamedColumn } from '../../core/logic/expression-notation';
 import { type ResolvedColumn, resolveColumn } from '../../core/logic/resolve-column';
 import { formulaColumns } from './formula-columns';
 import { SheetResults } from './sheet-results';
-import type { SheetSide } from './sheet-source';
+import {
+  AMOUNT,
+  type GivenSide,
+  type Line,
+  NAME,
+  RATE,
+  line,
+  sheetSide,
+} from './sheet-side.testing';
 
 /* The columns that have results in place of formulas (#887); on a grid: grid/formulas.spec.ts. */
 
-interface Line {
-  readonly id: number;
-  readonly amount: Date | number | string | null;
-  readonly name?: string;
-}
 type Column = WjGridColumn<unknown>;
-
-const AMOUNT: WjGridColumn<Line> = {
-  id: 'amount',
-  header: 'Amount',
-  field: 'amount',
-  type: 'number',
-  formulas: true,
-};
-const NAME: WjGridColumn<Line> = { id: 'name', header: 'Name', field: 'name' };
-const RATE: WjGridColumn<Line> = { id: 'rate', header: 'Rate', type: 'number', value: () => 3 };
 
 interface Sheet {
   readonly rows: WritableSignal<readonly Line[]>;
@@ -35,23 +27,10 @@ interface Sheet {
   readonly amounts: () => readonly unknown[];
 }
 
-interface Given {
-  readonly columns?: readonly WjGridColumn<Line>[];
-  readonly calculated?: readonly NamedColumn[];
-  readonly set?: typeof WJ_GRID_EN;
-  readonly hasRowId?: boolean;
-}
-
-function sheetOf(lines: readonly Line[], given: Given = {}): Sheet {
-  const { columns = [AMOUNT, NAME, RATE], calculated = [], set = WJ_GRID_EN } = given;
+function sheetOf(lines: readonly Line[], given: GivenSide = {}): Sheet {
+  const { set = WJ_GRID_EN } = given;
   const rows = signal(lines);
-  const side: SheetSide = {
-    appColumns: signal(columns as readonly Column[]),
-    calculated: signal(calculated),
-    rows,
-    rowId: signal(given.hasRowId === false ? null : (row) => (row as Line).id),
-    intl: { locale: signal(set.locale), texts: signal(set.texts) },
-  };
+  const side = sheetSide(rows, given);
   const results = new SheetResults(side);
   const words = set === WJ_GRID_IT ? WJ_GRID_FORMULAS_IT : WJ_GRID_FORMULAS_EN;
   const made = computed(() => formulaColumns(side.appColumns(), results, () => words));
@@ -64,8 +43,6 @@ function sheetOf(lines: readonly Line[], given: Given = {}): Sheet {
   const amounts = (): readonly unknown[] => rows().map((row) => column('amount').value(row));
   return { rows, columns: made, column, amounts };
 }
-
-const line = (id: number, amount: Line['amount'], name?: string): Line => ({ id, amount, name });
 
 describe('formulaColumns (#887, D23)', () => {
   it('leaves the columns as they are when none has formulas', () => {

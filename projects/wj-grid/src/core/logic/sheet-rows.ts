@@ -30,6 +30,11 @@ export class SheetRows<T> implements RowNames {
     return this.addressesByRow.get(row) ?? null;
   }
 
+  /** Also of an object that has taken the place of a row, or the other way round: by its key. */
+  addressOfSame(row: T): number | null {
+    return this.addressOfRow(row) ?? (this.keyOf && this.addressOf(String(this.keyOf(row))));
+  }
+
   private keys(): readonly string[] {
     const { keyOf } = this;
     return keyOf ? this.all.map((row) => String(keyOf(row))) : [];

@@ -1,49 +1,21 @@
 @use '../../core/styles/direction';
-@use '../../core/styles/a11y';
+@use '../../core/styles/editing';
 @use '../../core/styles/field';
 @use '../../core/styles/tokens';
 
 @layer wj-grid {
-  // Over the content of the cell, which keeps its place and the height of the row.
   :host {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    display: flex;
-    align-items: center;
-    justify-content: inherit;
-    padding-inline: tokens.$cell-padding;
-    background: tokens.$background;
-    outline: 2px solid tokens.$focus-ring-color;
-    outline-offset: -2px;
+    @include editing.over-cell;
   }
 
   .control {
-    box-sizing: border-box;
-    inline-size: 100%;
-    block-size: 100%;
-    min-inline-size: 0;
-    padding: 0;
-    border: 0;
-    color: tokens.$color;
-    background-color: transparent;
-    font: inherit;
-    text-align: inherit;
-
+    @include editing.control;
     @include field.date;
     @include field.arrow($inset: 0);
 
     // A date field orders its own parts.
     &:not([type='date']) {
       @include direction.own-order;
-    }
-
-    // The line around the cell shows the focus.
-    outline: none;
-
-    // Not by colour alone: a line under the text, and the message.
-    &[aria-invalid='true'] {
-      text-decoration: underline wavy;
     }
   }
 
@@ -68,27 +40,10 @@
   }
 
   .panel {
-    position: fixed;
-    inset: auto;
-    box-sizing: border-box;
-    margin: 0;
-    border: 1px solid tokens.$edge-color;
-    border-radius: 0.25rem;
-    color: tokens.$color;
-    background: tokens.$background;
-    font: tokens.$font;
+    @include editing.panel;
 
-    @include a11y.forced-colors {
-      border-color: CanvasText;
-    }
-  }
-
-  .panel {
     inline-size: min(20rem, 100vi);
     block-size: 6rem;
-    padding: 0.5rem tokens.$cell-padding;
-    outline: 2px solid tokens.$focus-ring-color;
-    outline-offset: -2px;
 
     .control {
       @include direction.at-start;

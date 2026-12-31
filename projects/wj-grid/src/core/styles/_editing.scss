@@ -1,0 +1,59 @@
+@use './a11y';
+@use './tokens';
+
+// What a field has in the cell that it edits (#279).
+
+// Over the content of the cell, which keeps its place and the height of the row.
+@mixin over-cell {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: inherit;
+  padding-inline: tokens.$cell-padding;
+  background: tokens.$background;
+  outline: 2px solid tokens.$focus-ring-color;
+  outline-offset: -2px;
+}
+
+@mixin control {
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  color: tokens.$color;
+  background-color: transparent;
+  font: inherit;
+  text-align: inherit;
+
+  // The line around the cell shows the focus.
+  outline: none;
+
+  // Not by colour alone: a line under the text, and the message.
+  &[aria-invalid='true'] {
+    text-decoration: underline wavy;
+  }
+}
+
+// Over the cell and what is around it, for a text that needs more room.
+@mixin panel {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.5rem tokens.$cell-padding;
+  border: 1px solid tokens.$edge-color;
+  border-radius: 0.25rem;
+  color: tokens.$color;
+  background: tokens.$background;
+  font: tokens.$font;
+  outline: 2px solid tokens.$focus-ring-color;
+  outline-offset: -2px;
+
+  @include a11y.forced-colors {
+    border-color: CanvasText;
+  }
+}

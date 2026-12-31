@@ -88,7 +88,7 @@ describe('Bench', () => {
         o.textContent?.trim(),
       ),
     ).toEqual(['Fixed widths', 'Flexible widths', 'Wrapped text', '100 columns', 'Phone width']);
-    expect(page.querySelectorAll('button').length).toBe(15);
+    expect(page.querySelectorAll('button').length).toBe(16);
     expect(page.querySelector('wj-grid')).not.toBeNull();
   });
 
@@ -141,6 +141,13 @@ describe('Bench', () => {
     );
     expect(page.querySelector('wj-grid-calculated-columns')).toBeNull();
     expect(page.textContent).not.toContain('Gross');
+  });
+
+  it('measures formulas and takes them away', async () => {
+    const result = await measure('Measure formulas', 'formulas');
+    expect(result).toMatch(/one changed number [\d.]+ ms · sort by the total [\d.]+ ms$/);
+    expect(page.querySelector('wj-grid-formulas, [aria-sort="ascending"]')).toBeNull();
+    expect(page.querySelector('wj-grid')!.textContent).not.toContain('Running');
   });
 
   it('measures finding and leaves no mark', async () => {

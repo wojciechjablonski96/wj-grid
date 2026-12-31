@@ -187,9 +187,11 @@ export interface WjGridColumnBase<T, CellTemplate = unknown, EditorTemplate = ob
    */
   readonly cellError?: (row: T) => string | null;
   /**
-   * A text that starts with `=` in this column is a formula, and `wj-grid-formulas` next to the grid
-   * calculates it. Not public until formulas can be written and copied (#887).
-   * @internal
+   * A text that starts with `=` in this column is a formula, such as `=[price]"R-4" * 1.5`, and
+   * `wj-grid-formulas` next to the grid calculates it. The row keeps the formula, which `field` or
+   * `value` gives; `format`, `validate` and an `aggregate` of yours get its result. A day comes as a
+   * text, `YYYY-MM-DD`, also among cells that hold a `Date`. With `editable` people write formulas
+   * here, and `cellsChange` has their text. Not for a column of texts with a `format`.
    */
   readonly formulas?: boolean;
   /**

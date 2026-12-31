@@ -10,6 +10,7 @@ import {
   type WjGridColumn,
   type WjGridFilters,
   WjGridFind,
+  WjGridFormulas,
   type WjGridNote,
   WjGridNotes,
   type WjGridRemoteRows,
@@ -18,8 +19,6 @@ import {
   WjGridStatusBar,
   wjGridChangeRows,
 } from '@wojciechjablonski/grid-angular';
-// Not public yet, so by its path (#887, PR 2 of 4).
-import { WjGridFormulas } from '../../features/formulas/wj-grid-formulas';
 import { cell, gridElement, headerCell, settle, useGrid } from './grid-dom';
 
 /* A grid with formulas in its cells (#887). Row `i` of the data is `aria-rowindex` `i + 2`. */
@@ -31,6 +30,9 @@ export interface CostLine {
   readonly quantity: number;
   readonly total: number | string | null;
   readonly parent?: string;
+  readonly due?: Date | string | null;
+  readonly paid?: boolean | string | null;
+  readonly grade?: number | string | null;
 }
 
 /** The totals are 60, 50, wrong and 110. */
@@ -80,6 +82,7 @@ export const COST_COLUMNS: readonly WjGridColumn<CostLine>[] = [
       moveRows
       rowsOpenByDefault
       undo
+      [cellMenu]="true"
       [columns]="columns()"
       [flashChanges]="flashes()"
       [groupBy]="groupBy()"

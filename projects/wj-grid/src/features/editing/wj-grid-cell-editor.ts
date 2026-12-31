@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import type { EditorField } from '../../core/contracts/cell-editing-port';
 import { FIRST_DAY, type FieldEditor } from '../../core/logic/cell-editor';
-import { showAt, whenPageMoves } from './editing-popover';
+import { showOver, whenPageMoves } from '../../core/services/editing-popover';
 import { WjGridCellMessage } from './wj-grid-cell-message';
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -83,6 +83,13 @@ export class WjGridCellEditor implements EditorField {
     return control.validity.badInput ? null : control.value;
   }
 
+  select(start: number, end: number): void {
+    const control = this.control().nativeElement;
+    if ('setSelectionRange' in control) {
+      control.setSelectionRange(start, end);
+    }
+  }
+
   protected onInput(): void {
     // A cancelled composition leaves nothing.
     this.isWritten ||= this.control().nativeElement.value !== '';
@@ -92,15 +99,8 @@ export class WjGridCellEditor implements EditorField {
   /** The large text lies on the cell, not under it. */
   private showPanel(): void {
     const panel = this.panel()?.nativeElement;
-    if (!panel) {
-      return;
-    }
-    const { top, left, right } = this.host.getBoundingClientRect();
-    showAt(panel, { top, bottom: top, left, right }, this.rtl());
-    // A popover that closes loses the focus.
-    const page = this.host.ownerDocument;
-    if (page.activeElement === page.body) {
-      this.control().nativeElement.focus({ preventScroll: true });
+    if (panel) {
+      showOver(this.host, panel, this.control().nativeElement, this.rtl());
     }
   }
 }

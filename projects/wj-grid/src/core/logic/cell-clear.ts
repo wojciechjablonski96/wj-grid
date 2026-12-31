@@ -2,7 +2,8 @@ import type { WjGridCellChange } from '../model/wj-grid-cells-change';
 import { isBlank } from './blank';
 import { cellChange, hasFormulaAt } from './cell-change';
 import { isCarriedBy, typedKindOf } from './cell-editor';
-import { isEditableAt, isSameValue } from './cell-fill';
+import { isEditableAt } from './cell-fill';
+import { isSameValue } from './same-value';
 import { refusalOf } from './cell-validation';
 import type { ResolvedColumn } from './resolve-column';
 
@@ -64,7 +65,8 @@ function hasOwnValue<T>(column: ResolvedColumn<T>, row: T): boolean {
   return column.source.parse !== undefined || holds === null || isCarriedBy(holds, value);
 }
 
-function emptyValue<T>({ source }: ResolvedColumn<T>, row: T): unknown {
+/** What an empty cell of the column has: what `parse` says, or else its type. */
+export function emptyValue<T>({ source }: Pick<ResolvedColumn<T>, 'source'>, row: T): unknown {
   if (source.parse) {
     return source.parse('', row);
   }

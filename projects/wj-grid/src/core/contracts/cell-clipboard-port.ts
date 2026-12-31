@@ -3,6 +3,7 @@ import type { DataItem, GroupItem } from '../logic/group-rows';
 import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { CellPlace, CellRect } from '../logic/cell-range';
 import type { WjGridResolvedColumn } from '../angular/wj-grid-resolved-column';
+import type { FormulaBlocks } from '../logic/formula-writing';
 import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { ColumnReads } from './column-commands';
@@ -42,6 +43,8 @@ export interface CellClipboardPort<T> {
   readonly isOn: Signal<boolean>;
   /** The grid went away, maybe while the browser asked the user. */
   isDestroyed(): boolean;
+  /** Moves formulas and reads those of a text (#887). */
+  readonly formulas: FormulaBlocks;
   /** Tells the app what to change. */
   emit(change: WjGridCellsChange<T>): void;
 }

@@ -1,6 +1,6 @@
 import type { WjGridTexts } from '../i18n/wj-grid-texts';
 import type { WjGridEditorOption, WjGridEditorOptionsLoad } from '../model/wj-grid-editor-base';
-import { isSameValue } from './cell-fill';
+import { isSameValue } from './same-value';
 import { hasOptions } from './has-options';
 import type { ResolvedColumn } from './resolve-column';
 
@@ -95,7 +95,11 @@ function holdsText(value: unknown): boolean {
   return value === null || value === undefined || typeof value === 'string';
 }
 
-function booleanParser(locale: string, texts: Texts): (text: string) => boolean | null | undefined {
+/** Reads `true` and `false`, and the words that the cells show for them. */
+export function booleanParser(
+  locale: string,
+  texts: Texts,
+): (text: string) => boolean | null | undefined {
   const fold = (text: string): string => text.trim().toLocaleLowerCase(locale);
   const values = new Map<string, boolean | null>([
     ['', null],

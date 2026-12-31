@@ -19,6 +19,7 @@ import {
   WjGridColumn,
   WjGridFilters,
   WjGridFind,
+  WjGridFormulas,
   WjGridSortKey,
   WjGridRowDetail,
   wjGridChangeRows,
@@ -63,6 +64,7 @@ type Measurement =
   | 'scroll'
   | 'sort'
   | 'calculated'
+  | 'formulas'
   | 'changes'
   | 'filter'
   | 'find'
@@ -101,7 +103,7 @@ function frameText(stats: FrameStats): string {
  */
 @Component({
   selector: 'bench-root',
-  imports: [WjGrid, WjGridCalculatedColumns, WjGridFind, WjGridRowDetail],
+  imports: [WjGrid, WjGridCalculatedColumns, WjGridFind, WjGridFormulas, WjGridRowDetail],
   templateUrl: './bench.html',
   styleUrl: './bench.scss',
 })
@@ -128,6 +130,7 @@ export class Bench {
     { id: 'scroll', label: 'Measure' },
     { id: 'sort', label: 'Measure sorting' },
     { id: 'calculated', label: 'Measure calculated columns' },
+    { id: 'formulas', label: 'Measure formulas' },
     { id: 'changes', label: 'Measure changed rows' },
     { id: 'filter', label: 'Measure filtering' },
     { id: 'find', label: 'Measure finding' },
@@ -170,6 +173,8 @@ export class Bench {
   protected readonly calculated = signal<readonly WjGridCalculatedColumn[]>([]);
   /** There only while its own time is taken, so the other numbers stay comparable (#882). */
   protected readonly hasFind = signal(false);
+  /** Their component is there only while their time is taken (#887). */
+  protected readonly hasFormulas = signal(false);
   protected readonly findText = signal('');
   protected readonly groupBy = signal<readonly string[]>([]);
   protected readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
@@ -197,6 +202,7 @@ export class Bench {
     scroll: () => this.measureScroll(),
     sort: () => this.measureSort(),
     calculated: () => this.measureCalculated(),
+    formulas: () => this.measureFormulas(),
     changes: () => this.measureChanges(),
     filter: () => this.measureFilter(),
     find: () => this.measureFind(),
@@ -375,6 +381,48 @@ export class Bench {
     return (
       `Sort to next frame (median of 5): the number they read ${read} ms · ` +
       `calculated number ${number} ms · calculated text ${text} ms`
+    );
+  }
+
+  /**
+   * Formulas in cells (#887): a running total, where each row reads the one above. From one changed
+   * number, in the first row and so in every total, and from a sort by the totals, to the next frame.
+   */
+  private async measureFormulas(): Promise<string> {
+    const { rows, columns } = await this.showData();
+    const formulas = new Map(
+      rows.map(({ id }, index) => [
+        id,
+        index === 0 ? '=[c1]' : `=[run]"${rows[index - 1].id}" + [c1]`,
+      ]),
+    );
+    const run: WjGridColumn<MeasureRow> = {
+      id: 'run',
+      header: 'Running total',
+      type: 'number',
+      formulas: true,
+      sortable: true,
+      value: ({ id }) => formulas.get(id),
+    };
+    this.columns.set([run, ...columns.slice(1)]);
+    this.hasFormulas.set(true);
+    await this.rendered();
+    // At the end, where what is shown needs all the rows above it.
+    this.gridElement().scrollTop = this.gridElement().scrollHeight;
+    await this.rendered();
+    const put = [{ ...rows[0], cells: rows[1].cells }];
+    const change = await this.medianTime(
+      () => this.rows.update((now) => wjGridChangeRows(now, { rowId: this.rowId, put })),
+      () => this.rows.set(rows),
+    );
+    this.rows.set(rows);
+    const sort = await this.sortTime('run');
+    this.sort.set([]);
+    this.hasFormulas.set(false);
+    this.columns.set(columns);
+    return (
+      `Running total to next frame (median of 5): one changed number ${change} ms · ` +
+      `sort by the total ${sort} ms`
     );
   }
 

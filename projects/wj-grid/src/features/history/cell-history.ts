@@ -1,7 +1,8 @@
 import { computed, signal } from '@angular/core';
 import type { CellHistoryPort } from '../../core/contracts/cell-history-port';
 import type { KeyHandler, KeyOutcome } from '../../core/contracts/key-handler';
-import { isEditableAt, isSameValue } from '../../core/logic/cell-fill';
+import { isEditableAt } from '../../core/logic/cell-fill';
+import { isSameValue } from '../../core/logic/same-value';
 import {
   type ModifierFlags,
   type PressedKey,
