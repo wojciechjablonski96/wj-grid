@@ -1,4 +1,5 @@
-import type { FormulaDraft, FormulaReading } from '../../core/logic/formula-writing';
+import type { TemplateRef } from '@angular/core';
+import type { FormulaReading } from '../../core/logic/formula-writing';
 import { FormulaField, type FormulaFieldParts } from './formula-field';
 
 const TEXTS = { result: (text: string) => `Result: ${text}`, resultBlank: 'No result' };
@@ -18,9 +19,15 @@ function read(text: string): FormulaReading {
 }
 
 function field(shown: string, parts: Partial<FormulaFieldParts> = {}): FormulaField {
-  const draft: FormulaDraft = { shown, read, close: () => undefined };
-  const textOf = (result: unknown): string => `€ ${result}`;
-  return new FormulaField({ draft, error: null, isTyped: false, texts: TEXTS, textOf, ...parts });
+  return new FormulaField({
+    draft: { shown, read },
+    error: null,
+    isTyped: false,
+    template: {} as TemplateRef<unknown>,
+    texts: TEXTS,
+    textOf: (result) => `€ ${result}`,
+    ...parts,
+  });
 }
 
 beforeEach(() => {

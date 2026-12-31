@@ -33,7 +33,7 @@ here knows about a feature or about `WjGrid`.
   `sheet-rows.ts`) and gives the result of a cell when it is asked for. `formula-reader.ts` understands a text once for all the
   cells that have it, `formula-links.ts` finds the cells and ranges that it names, and `formula-order.ts` says what
   comes first and what is a circle, without recursion. A revision never changes: a change of the rows, or a try,
-  makes another one. `formula-moves.ts` has the references of a formula that is copied, and `formula-writing.ts` what is asked to write one: `cell-block.ts` asks it for a fill or a paste, and `features/editing` for a field.
+  makes another one. `formula-moves.ts` has the references of a formula that is copied, and `formula-writing.ts` what is asked to write one: `cell-block.ts` asks it for a fill or a paste, and `features/formulas` for a field.
   `features/formulas` puts the results in the columns: `cell-facts.ts` carries what a cell holds next to them, and
   `cell-change.ts` makes every change of a cell, whose `previous` is what the row holds.
 - `icon/`: `WjGridIcon`, which draws the signs of the controls and the icons of the menu items (#856):
@@ -72,6 +72,7 @@ here knows about a feature or about `WjGrid`.
   `_field.scss` (the one look of the native fields, selects, checkboxes and radio buttons, in the
   grid, beside it and in the dialogs: a new one takes `frame` or `box`, and of
   the others only the states its template has, #859),
+  `_editing.scss` (what a field has in the cell that it edits, and a panel over it, #887),
   `_on-accent.scss` (white or black, whichever reads better on the accent of the app, #859 D5), and
   `_dialog.scss`, what the dialogs share.
 - `contracts/`: interface types; `GestureOwner`, `GestureOwnerBase` and `DRAG_THRESHOLD`

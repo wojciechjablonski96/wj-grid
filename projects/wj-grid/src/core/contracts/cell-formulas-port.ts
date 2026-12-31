@@ -3,7 +3,8 @@ import type { WjGridColumn } from '../angular/wj-grid-column';
 import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { WjGridFormulaTexts } from '../i18n/formula-texts';
 import type { NamedColumn } from '../logic/expression-notation';
-import type { FormulaBlocks, FormulaDraft, FormulaPlace } from '../logic/formula-writing';
+import type { FormulaBlocks, FormulaPlace } from '../logic/formula-writing';
+import type { FormulaCell } from './formula-editor';
 
 /** What `wj-grid-formulas` gives the grid (#887, D23). */
 export interface CellFormulas extends FormulaBlocks {
@@ -15,7 +16,7 @@ export interface CellFormulas extends FormulaBlocks {
    */
   addressOf(row: unknown): number | null;
   /** Begins to write in a cell; `null` when nothing is calculated (D2). */
-  open(place: FormulaPlace): FormulaDraft | null;
+  open(place: FormulaPlace): FormulaCell | null;
   readonly texts: Signal<WjGridFormulaTexts>;
 }
 

@@ -1,0 +1,62 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  type OnInit,
+  afterEveryRender,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
+import { showOver, whenPageMoves } from '../../core/services/editing-popover';
+import type { FormulaControl, FormulaField } from './formula-field';
+
+/**
+ * Draws a `FormulaField` on the cell that is edited: the text, and the line under it (#887, D15).
+ * The grid puts it in the cell, and hears its keys. Not part of the public API.
+ */
+@Component({
+  selector: 'wj-grid-formula-field',
+  templateUrl: './wj-grid-formula-field.html',
+  styleUrl: './wj-grid-formula-field.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class WjGridFormulaField implements FormulaControl, OnInit {
+  readonly field = input.required<FormulaField>();
+  /** The accessible name. */
+  readonly label = input.required<string>();
+  readonly lineId = input.required<string>();
+  readonly rtl = input(false);
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly control = viewChild.required<ElementRef<HTMLTextAreaElement>>('control');
+  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+
+  constructor() {
+    // Also after a render that moved the row, which closes a popover.
+    afterEveryRender(() => this.showPanel());
+    whenPageMoves(this.host, () => this.showPanel());
+  }
+
+  ngOnInit(): void {
+    this.field().attach(this);
+  }
+
+  focus(marksAll: boolean): void {
+    this.showPanel();
+    const control = this.control().nativeElement;
+    control.focus({ preventScroll: true });
+    if (marksAll) {
+      control.select();
+    }
+  }
+
+  select(start: number, end: number): void {
+    this.control().nativeElement.setSelectionRange(start, end);
+  }
+
+  private showPanel(): void {
+    const panel = this.panel().nativeElement;
+    showOver(this.host, panel, this.control().nativeElement, this.rtl());
+  }
+}

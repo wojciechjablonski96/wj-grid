@@ -1,5 +1,5 @@
-import { type Box, placeTooltip } from '../../core/logic/placement';
-import { isFrom, listenToScrolls } from '../../core/logic/shadow-root';
+import { type Box, placeTooltip } from '../logic/placement';
+import { isFrom, listenToScrolls } from '../logic/shadow-root';
 import { DestroyRef, afterNextRender, inject } from '@angular/core';
 
 /**
@@ -40,4 +40,20 @@ export function showAt(popover: HTMLElement, anchor: Box, isRtl: boolean): void 
   );
   popover.style.top = `${top}px`;
   popover.style.left = `${left}px`;
+}
+
+/** Shows a panel with a control on the cell that `host` covers, not under it. */
+export function showOver(
+  host: HTMLElement,
+  panel: HTMLElement,
+  control: HTMLElement,
+  isRtl: boolean,
+): void {
+  const { top, left, right } = host.getBoundingClientRect();
+  showAt(panel, { top, bottom: top, left, right }, isRtl);
+  // A popover that closes loses the focus.
+  const page = host.ownerDocument;
+  if (page.activeElement === page.body) {
+    control.focus({ preventScroll: true });
+  }
 }

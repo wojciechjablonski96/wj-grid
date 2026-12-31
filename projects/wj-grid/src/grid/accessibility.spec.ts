@@ -408,7 +408,7 @@ const writeFormula = (text: string) => async (): Promise<void> => {
   gridElement().querySelector<HTMLElement>('.sizer .row [data-col="1"]')!.focus();
   await press(`=${text}`);
   await vi.waitFor(() =>
-    expect(gridElement().querySelector('.formula .line')!.textContent).not.toBe(''),
+    expect(gridElement().querySelector('wj-grid-formula-field .line')!.textContent).not.toBe(''),
   );
 };
 
@@ -559,13 +559,13 @@ const PARTS: readonly Part[] = [
     name: 'a formula and its result',
     scene: FormulasScene,
     prepare: writeFormula('6*7'),
-    shows: ['.formula textarea', '.formula .line'],
+    shows: ['wj-grid-formula-field textarea', 'wj-grid-formula-field .line'],
   },
   {
     name: 'a wrong formula',
     scene: FormulasScene,
     prepare: writeFormula('[[Pay]*2'),
-    shows: ['.formula textarea[aria-invalid=true]', '.cell-error'],
+    shows: ['wj-grid-formula-field textarea[aria-invalid=true]', '.cell-error'],
   },
   { name: 'no rows', scene: StateScene, shows: ['.state [wjGridEmpty]'], hasTargets: false },
   {

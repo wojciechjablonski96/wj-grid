@@ -317,7 +317,7 @@ describe('the line under the field (#887, D15)', () => {
     fakeDelays();
     await show();
     await on('Price', 2, '=1/');
-    const status = gridElement().querySelector('wj-grid-cell-editor [role=status]')!;
+    const status = gridElement().querySelector('wj-grid-formula-field [role=status]')!;
     expect(status.textContent).toBe('');
     await elapse(499);
     expect(status.textContent).toBe('');

@@ -48,7 +48,9 @@ value.
 - A formula can be written with the keyboard, the pointer and a finger.
 - No text can run code, or stop the page, whoever wrote it.
 - One edit in 50,000 rows with a running total is drawn within 100 ms on the machine of the bench.
-- An app without the component pays at most 1 kB gzip, measured on a built app before and after each PR.
+- An app without the component pays at most 1 kB gzip, measured on a built app before and after each PR. Not met:
+  it pays 1.8 kB, 0.7 for the results and 1.1 for copying and writing. What is left is where the grid reads, copies
+  and edits cells; the language, the calculation and the field come with the component.
 
 ## Non-Goals
 
@@ -362,8 +364,8 @@ value.
       readonly columns: Signal<readonly WjGridColumn<unknown>[]>;
       /** The number of a row in the sheet, or in the open draft (D15); `null` without one. */
       addressOf(row: unknown): number | null;
-      /** Starts a text in a cell, with the addresses as they are now; `null` when nothing is calculated (D2). */
-      open(place: FormulaPlace): FormulaDraft | null;
+      /** Opens a cell for writing, with the addresses as they are now; `null` when nothing is calculated (D2). */
+      open(place: FormulaPlace): FormulaCell | null;
       /** Takes the formula of a cell, with its references as distances. */
       lift(place: FormulaPlace): LiftedContent;
       /** Reads what a block writes, with all of it in place. */
@@ -410,6 +412,24 @@ value.
       close(): void;
     }
 
+    /** A cell in which a formula can be written; the addresses stay as they are until it is closed. */
+    export interface FormulaCell {
+      /** What a text puts in the cell: a formula if it starts with `=`, or else a value. */
+      outcome(text: string): GivenValue | Refusal;
+      /** The field for formulas; a field of the grid can be on the cell in its place. */
+      field(start: FormulaFieldStart): FormulaEditor;
+      close(): void;
+    }
+
+    /** The field for a formula, an `EditorField` that the component draws. */
+    export interface FormulaEditor extends EditorField {
+      readonly kind: 'formula';
+      readonly start: string;
+      readonly template: TemplateRef<unknown>;
+      /** Shows why the text is refused; whether the field did not say it already. */
+      explain(refusal: string): boolean;
+    }
+
     /** What a grid gives `wj-grid-formulas`. */
     export interface CellFormulasPort {
       bind(formulas: CellFormulas, onGone: () => void): (() => void) | null;
@@ -428,6 +448,9 @@ value.
 
   - `grid/formula-places.ts` has the one place for it, as `grid/calculated-places.ts`, and says "no formula" when it
     is empty. The features ask it, and never the component.
+  - The field of D15 is drawn by the component: the grid puts the template of a `FormulaEditor` in the cell, and hears
+    its keys as those of any other field. So only the apps that use formulas have its code. `FormulaDraft` stays
+    behind it, in `features/formulas/`.
   - `EditorField` (`core/contracts/cell-editing-port.ts`) gets the selection of the text, to select what is wrong and
     to write at the cursor.
   - `storedExpression` leaves out the `=` and has a fixed limit: the code of formulas puts the `=` back, and gives its
@@ -513,14 +536,15 @@ that comes late, goes, or is a second one; rows of a server.
 | File                                                                                    | Change                       |
 | :-------------------------------------------------------------------------------------- | :--------------------------- |
 | `core/logic/cell-fill.ts`, `cell-paste.ts`, `features/cell-selection/cell-clipboard.ts` | formulas that move           |
-| `core/logic/cell-editor.ts`, `features/editing/`, `core/contracts/cell-editing-port.ts` | the field, the line under it |
+| `core/logic/cell-editor.ts`, `features/editing/`, `core/contracts/formula-editor.ts`    | where the field opens        |
+| `features/formulas/`                                                                    | the field, the line under it |
 | `core/model/wj-grid-column-base.ts`, `public-api.ts`                                    | both are public              |
 
 **4. Pointing and docs** (D20).
 
 | File                                                                   | Change                                  |
 | :--------------------------------------------------------------------- | :-------------------------------------- |
-| `core/logic/formula-insertion.ts`, `features/editing/`                 | the press that writes a reference       |
+| `core/logic/formula-insertion.ts`, `features/formulas/`                | the press that writes a reference       |
 | `wj-grid-docs`: a page "Formulas"; `wj-grid-examples`: `cell-formulas` | docs, with the table of D4; the example |
 | `docs/designs/README.md`, `docs/analysis/10-wj-grid.md`                | the entry, the roadmap                  |
 

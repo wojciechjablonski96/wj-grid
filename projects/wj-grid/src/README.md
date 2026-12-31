@@ -354,7 +354,9 @@ FilterFocus`),
   rows share.
 - `core/contracts/find-port.ts`: `FindPort`, `FindRow`, `FindColumn`, `DrawnValue` (#882).
 - `core/contracts/calculated-columns-port.ts`: `CalculatedColumnsPort`, `CalculatedColumns` (#886).
-- `core/contracts/cell-formulas-port.ts`: `CellFormulasPort`, `CellFormulas` (#887).
+- `core/contracts/cell-formulas-port.ts`: `CellFormulasPort`, `CellFormulas`; `core/contracts/formula-editor.ts`:
+  `FormulaCell`, `FormulaEditor` (#887). `core/services/editing-popover.ts`: `showAt`, `showOver`, `whenPageMoves`, what shows over a
+  cell while it is edited.
 - `core/contracts/notes-port.ts`: `NotesPort`, `CellNotes` (#892).
 - `core/contracts/pager-port.ts`: `PagerPort`, `BoundPager`, `RowRange`.
   `core/services/grid-ports.ts`: `registerGridPorts`, `gridPortsOf`.

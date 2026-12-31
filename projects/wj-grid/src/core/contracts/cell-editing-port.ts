@@ -2,12 +2,13 @@ import type { ColumnSpan } from '../logic/column-spans';
 import type { ErrorHandler, Signal } from '@angular/core';
 import type { WjGridIntl } from '../angular/wj-grid-intl';
 import type { WjGridFormulaTexts } from '../i18n/formula-texts';
-import type { FormulaDraft, FormulaPlace } from '../logic/formula-writing';
+import type { FormulaPlace } from '../logic/formula-writing';
 import type { RowCounts } from '../logic/row-sections';
 import type { WjGridCellsChange } from '../model/wj-grid-cells-change';
 import type { GridAnnouncer } from '../services/grid-announcer';
 import type { ColumnReads } from './column-commands';
 import type { FocusCommands } from './focus-commands';
+import type { FormulaCell } from './formula-editor';
 import type { GestureCommands } from './gesture-commands';
 import type { TooltipCommands } from './tooltip-commands';
 
@@ -28,8 +29,8 @@ export interface EditorField {
 export interface CellFormulaWriter {
   /** `null` where formulas are not calculated: none can be written (D2). */
   readonly texts: Signal<WjGridFormulaTexts | null>;
-  /** Begins to write in a cell; the addresses stay as they are until the draft is closed. */
-  open(place: FormulaPlace): FormulaDraft | null;
+  /** Begins to write in a cell; the addresses stay as they are until the cell is closed. */
+  open(place: FormulaPlace): FormulaCell | null;
 }
 
 /** What `CellEditing` reads of the grid and calls on other owners (ADR-0007). */

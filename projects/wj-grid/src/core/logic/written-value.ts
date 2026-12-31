@@ -20,6 +20,18 @@ export function writtenKind<T>(source: WjGridColumnBase<T>): FieldKind {
   return typedKindOf(source) ?? source.type ?? 'text';
 }
 
+/** Says why the text of a field cannot be read. */
+export function whyUnread<T>(
+  kind: FieldKind,
+  source: Pick<WjGridColumnBase<T>, 'parse'>,
+  texts: Pick<WjGridTexts, 'notADate' | 'notANumber' | 'notReadable'>,
+): string {
+  if (kind === 'date') {
+    return texts.notADate;
+  }
+  return kind === 'number' && !source.parse ? texts.notANumber : texts.notReadable;
+}
+
 /**
  * The value for a text without `=` in the field of formulas, as the own editor of the column would
  * read it (#887, D15); `undefined` when it cannot be read.

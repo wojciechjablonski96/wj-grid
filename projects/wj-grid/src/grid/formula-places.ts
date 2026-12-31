@@ -2,11 +2,11 @@ import { type DestroyRef, computed, signal, untracked } from '@angular/core';
 import type { WjGridResolvedColumn } from '../core/angular/wj-grid-resolved-column';
 import type { CellFormulaWriter } from '../core/contracts/cell-editing-port';
 import type { CellFormulas, CellFormulasPort } from '../core/contracts/cell-formulas-port';
+import type { FormulaCell } from '../core/contracts/formula-editor';
 import { hasFormulaAt } from '../core/logic/cell-change';
 import { hasFormulas } from '../core/logic/formula-text';
 import {
   type FormulaBlocks,
-  type FormulaDraft,
   type FormulaEntry,
   type FormulaPlace,
   type FormulaReading,
@@ -51,7 +51,7 @@ export class FormulaPlaces implements FormulaBlocks, CellFormulaWriter {
     return this.bound()?.addressOf(row) ?? null;
   }
 
-  open(place: FormulaPlace): FormulaDraft | null {
+  open(place: FormulaPlace): FormulaCell | null {
     return this.bound()?.open(place) ?? null;
   }
 

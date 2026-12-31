@@ -4,22 +4,27 @@ import {
   type OnChanges,
   type OnDestroy,
   type SimpleChanges,
+  type TemplateRef,
   computed,
   effect,
   input,
   isDevMode,
   signal,
+  viewChild,
 } from '@angular/core';
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { CellFormulas, CellFormulasPort } from '../../core/contracts/cell-formulas-port';
+import type { FormulaCell } from '../../core/contracts/formula-editor';
 import { WJ_GRID_FORMULAS_EN, type WjGridFormulaTexts } from '../../core/i18n/formula-texts';
-import { NO_FORMULAS } from '../../core/logic/formula-writing';
+import { type FormulaPlace, NO_FORMULAS } from '../../core/logic/formula-writing';
 import { resolveColumn } from '../../core/logic/resolve-column';
 import { gridPortsOf } from '../../core/services/grid-ports';
 import { formulaColumns } from './formula-columns';
 import { formulaProblems } from './formula-warnings';
 import { FormulaWriting } from './formula-writing';
 import { SheetResults } from './sheet-results';
+import { WjGridFormulaField } from './wj-grid-formula-field';
+import { WrittenCell } from './written-cell';
 
 const NO_COLUMNS: readonly WjGridColumn<unknown>[] = [];
 
@@ -40,6 +45,7 @@ const NO_COLUMNS: readonly WjGridColumn<unknown>[] = [];
  */
 @Component({
   selector: 'wj-grid-formulas',
+  imports: [WjGridFormulaField],
   templateUrl: './wj-grid-formulas.html',
   styleUrl: './wj-grid-formulas.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -66,13 +72,13 @@ export class WjGridFormulas implements OnChanges, OnDestroy {
     const results = this.results();
     return results ? formulaColumns(appColumns, results, this.texts) : appColumns;
   });
-  /** What the app may ask for, by the id of the column. */
-  private readonly values = computed(() => {
+  /** The columns as the grid has them, by their id. */
+  private readonly resolved = computed(() => {
     const port = this.port();
     return new Map(
       this.columns().map((column) => {
         const { locale, texts } = port!.intl;
-        return [column.id, resolveColumn(column, locale(), texts()).value];
+        return [column.id, resolveColumn(column, locale(), texts())];
       }),
     );
   });
@@ -82,9 +88,10 @@ export class WjGridFormulas implements OnChanges, OnDestroy {
     addressOf: (row) => this.writing()?.addressOf(row) ?? null,
     lift: (place) => (this.writing() ?? NO_FORMULAS).lift(place),
     readBlock: (entries) => (this.writing() ?? NO_FORMULAS).readBlock(entries),
-    open: (place) => this.writing()?.open(place) ?? null,
+    open: (place) => this.open(place),
     texts: this.texts,
   };
+  private readonly field = viewChild.required<TemplateRef<unknown>>('field');
   /** Leaves the place of the grid free; `null` while there is none. */
   private unbind: (() => void) | null = null;
 
@@ -113,7 +120,23 @@ export class WjGridFormulas implements OnChanges, OnDestroy {
    * follow it; the `rows` and the `value` of a column must not read it, as it is made from them.
    */
   resultOf(row: unknown, columnId: string): unknown {
-    return this.values().get(columnId)?.(row);
+    return this.resolved().get(columnId)?.value(row);
+  }
+
+  private open(place: FormulaPlace): FormulaCell | null {
+    const port = this.port();
+    const draft = this.writing()?.open(place);
+    if (!port || !draft) {
+      return null;
+    }
+    return new WrittenCell({
+      draft,
+      column: this.resolved().get(place.columnId)!,
+      row: place.row,
+      intl: port.intl,
+      texts: this.texts,
+      template: this.field(),
+    });
   }
 
   /** Says each problem of the columns once. */
