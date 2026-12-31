@@ -2,6 +2,7 @@ import type { WjGridCalculatedColumn } from './wj-grid-calculated-column';
 import type { WjGridPin } from './wj-grid-column-base';
 import type { WjGridCombinedFilter } from './wj-grid-combined-filter';
 import type { WjGridFilters } from './wj-grid-filter';
+import type { WjGridPivot } from './wj-grid-pivot';
 import type { WjGridSortKey } from './wj-grid-sort';
 
 /**
@@ -62,4 +63,6 @@ export interface WjGridState {
    * saved before the field existed does not delete what the user made; `[]` removes them.
    */
   readonly calculatedColumns?: readonly WjGridCalculatedColumn[];
+  /** The grid's `pivot`; `null` is none. */
+  readonly pivot?: WjGridPivot | null;
 }

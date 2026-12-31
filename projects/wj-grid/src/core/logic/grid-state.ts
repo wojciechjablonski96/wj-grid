@@ -2,9 +2,11 @@ import type { WjGridPin } from '../model/wj-grid-column-base';
 import type { WjGridFilters } from '../model/wj-grid-filter';
 import type { WjGridSortKey } from '../model/wj-grid-sort';
 import type { WjGridState } from '../model/wj-grid-state';
+import { sanitizePivot } from './pivot-model';
 import { isPlainObject } from './plain-object';
 import { sanitizeCalculatedColumns } from './sanitize-calculated-columns';
 import { sanitizeCombinedFilter, sanitizeFilters } from './sanitize-filters';
+import { uniqueStrings } from './unique-strings';
 
 /** A state with what had the right shape, and the paths of what was dropped. */
 export interface SanitizedState {
@@ -46,6 +48,11 @@ export function sanitizeState(value: unknown): SanitizedState {
   if (combinedFilter !== null || value['combinedFilter'] === null) {
     state['combinedFilter'] = combinedFilter;
   }
+  // So it is here: no pivot (#888, D1).
+  const pivot = sanitizePivot(value['pivot'], 'pivot', dropped);
+  if (pivot !== null || value['pivot'] === null) {
+    state['pivot'] = pivot;
+  }
   keep('quickFilter', (raw) => (typeof raw === 'string' ? raw : null));
   keep('order', (raw, path) => uniqueStrings(raw, path, dropped));
   keep('widths', (raw, path) => recordOf(raw, path, dropped, isWidth));
@@ -83,22 +90,6 @@ function sortKeys(raw: unknown, path: string, dropped: string[]): WjGridSortKey[
 
 function filtersOf(raw: unknown, path: string, dropped: string[]): WjGridFilters | null {
   return isPlainObject(raw) ? sanitizeFilters(raw, path, dropped) : null;
-}
-
-/** The strings of `raw`, the first of each. */
-function uniqueStrings(raw: unknown, path: string, dropped: string[]): string[] | null {
-  if (!Array.isArray(raw)) {
-    return null;
-  }
-  const seen = new Set<string>();
-  raw.forEach((id: unknown, index) => {
-    if (typeof id === 'string' && !seen.has(id)) {
-      seen.add(id);
-    } else {
-      dropped.push(`${path}.${index}`);
-    }
-  });
-  return [...seen];
 }
 
 /** The entries of `raw` whose value passes `isValid`. */

@@ -110,6 +110,20 @@ describe('sanitizeState (#266, D6)', () => {
     });
   });
 
+  it('keeps a pivot, and "none" as a value (#888, D1)', () => {
+    const pivot = { columns: ['year'], values: [{ columnId: 'hours', aggregate: 'sum' }] };
+    expect(sanitizeState({ pivot })).toEqual({ state: { pivot }, dropped: [] });
+    expect(sanitizeState({ pivot: null })).toEqual({ state: { pivot: null }, dropped: [] });
+  });
+
+  it('drops a pivot that is no object, and a wrong part of one (#888, D1)', () => {
+    expect(sanitizeState({ pivot: 'year' })).toEqual({ state: {}, dropped: ['pivot'] });
+    expect(sanitizeState({ pivot: { columns: ['year', 1] } })).toEqual({
+      state: { pivot: { columns: ['year'], values: [] } },
+      dropped: ['pivot.columns.1'],
+    });
+  });
+
   it('ignores members it does not know', () => {
     expect(sanitizeState({ grouping: [], version: 2 })).toEqual({ state: {}, dropped: [] });
   });

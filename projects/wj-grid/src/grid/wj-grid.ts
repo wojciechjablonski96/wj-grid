@@ -56,6 +56,7 @@ import { WjGridPin } from '../core/model/wj-grid-column-base';
 import { WjGridColumnGroup } from '../core/angular/wj-grid-column-group';
 import type { WjGridCombinedFilter } from '../core/model/wj-grid-combined-filter';
 import type { WjGridCalculatedColumn } from '../core/model/wj-grid-calculated-column';
+import type { WjGridPivot } from '../core/model/wj-grid-pivot';
 import type { WjGridColumnFilter } from '../core/model/wj-grid-filter';
 import type { WjGridClass } from '../core/model/wj-grid-class';
 import { WjGridIntl } from '../core/angular/wj-grid-intl';
@@ -626,6 +627,13 @@ export class WjGrid<T = unknown> implements OnInit {
    */
   readonly calculatedColumns = model<readonly WjGridCalculatedColumn[]>([]);
 
+  /**
+   * The rows as a pivot (#888): what is in its columns and in its cells; two-way, `null` without
+   * one. In its rows are the groups of `groupBy`. It needs a `wj-grid-pivot` next to the grid, and
+   * all the rows: with `remote`, or with `parentId`, it does nothing.
+   */
+  readonly pivot = model<WjGridPivot | null>(null);
+
   /** Whether groups of rows are open until the user closes them. */
   readonly rowGroupsOpenByDefault = input(true, { transform: booleanAttribute });
 
@@ -928,6 +936,7 @@ export class WjGrid<T = unknown> implements OnInit {
       groupBy: this.groupBy,
       openRowGroups: this.openRowGroups,
       calculatedColumns: this.calculatedColumns,
+      pivot: this.pivot,
     },
     (state) => this.stateChange.emit(state),
     () => this.destroyed,
