@@ -153,6 +153,7 @@ describe('readChart (#891)', () => {
       const data = readChart(plan, chartSource(COLUMNS, CITIES.slice(2)));
       expect(placesOf(data)).toEqual([['Bonn']]);
       expect(data).toMatchObject({ goneRows: 2, goneColumns: 0 });
+      expect(data.placeIndex(0)).toBe(2);
       expect(seriesNames(data)).toEqual([['sales'], ['costs']]);
     });
 

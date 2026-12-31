@@ -195,6 +195,7 @@ for `GridFocus`; no port holds a `WritableSignal`, `grid/ports.spec.ts`):
 - `WjGridFormulas` (`features/formulas/`, #887): the results of the formulas in cells, in columns that take the place of the app's, and what a text is as a formula, for the parts that write cells. It writes no state of the grid.
 - `WjGridPivotPanel` (`features/pivot/`, #888): the columns of a pivot, which the grid shows in place of the app's, and the rows that each of their cells counts. Its panel writes `groupBy` and `pivot` for a user action. What reads the rows of the app, such as a filter, reads the app's columns, and what draws reads the shown ones: `GridColumns` (`grid/grid-columns.ts`) has both lists.
 - `WjGridNotes` (`features/notes/`, #892): the notes of the cells, for the grid to draw, and the dialog that writes them. It writes no state of the grid.
+- `WjGridChart` (`features/chart/`, #891): the chart of the marked cells, next to the grid. It writes no state of the grid.
 - `WjGridSparkline` (`features/sparkline/`, #890): a small chart for the template of a cell. It knows nothing of the grid;
   its paths and words are in `core/logic/sparkline.ts` and `sparkline-text.ts`.
 - `CombinedFiltering` (`features/filtering/combined-filtering.ts`, #787): the only writer of
@@ -359,10 +360,13 @@ FilterFocus`),
 - The chart of the marked cells (#891). `core/contracts/chart-port.ts`: `ChartPort`. `core/logic/chart-cells.ts`: types
   `ChartCells`, `ChartSource`, what the grid gives. `core/logic/chart-plan.ts`: `planChart`, `swapChart`.
   `core/logic/chart-data.ts`: `readChart`, `drawnSeries`. `core/logic/chart-names.ts`: what the names share.
-  `core/logic/chart-scale.ts`: `chartScale`, `tickLabels`. `core/logic/chart-text.ts`: `fitName`.
+  `core/logic/chart-scale.ts`: `chartScale`, `tickLabels`. `core/logic/chart-text.ts`: `fitName`,
+  `wrapText`.
   `core/logic/chart-shapes.ts`: `ChartFrame`, `ChartDrawing`; `chart-axis.ts` and `chart-bands.ts`, what the
   drawings share; `chart-columns.ts`, `chart-bars.ts`, `chart-lines.ts` with `chart-markers.ts`, and
-  `chart-pie.ts`: one drawing each.
+  `chart-pie.ts`: one drawing each. `chart-legend.ts`: `legendOfSeries`, `legendOfPie`. "Save as picture":
+  `chart-picture-layout.ts` (`layOutPicture`, where everything is) and `core/export/chart-picture.ts` (`paintPicture`,
+  the canvas).
 - `core/services/remote-ports.ts` (#283): `registerRemotePort`, `remotePortOf`, how the grid reaches what is behind
   a `wjGridRemoteRows`. `core/services/pointer-drag.ts`: `PointerDrag`, what the drags over cells and
   rows share.

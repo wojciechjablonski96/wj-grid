@@ -1,0 +1,114 @@
+import { userEvent } from 'vitest/browser';
+import {
+  SHOPS,
+  chart,
+  chartButton,
+  chartGroup,
+  drawnChart,
+  legend,
+  legendHeading,
+  legendValues,
+  pointAt,
+} from './testing/chart-host';
+import { settle } from './testing/grid-dom';
+
+/* The values of the place that is pointed at, in the legend of `wj-grid-chart` (#891, D13). */
+
+const band = (): Element | null => chart().querySelector('.band');
+
+async function leave(): Promise<void> {
+  chartGroup()!.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+  await settle();
+}
+
+/** A tap or a click on a part of the width of the drawing. */
+async function tap(x: number): Promise<void> {
+  const svg = chart().querySelector('svg.drawing')!;
+  const { width, height } = svg.getBoundingClientRect();
+  await userEvent.click(svg, { position: { x: x * width, y: height / 2 } });
+  await settle();
+}
+
+describe('the values of a chart (#891, D13)', () => {
+  it('are those of the place under the pointer, until it leaves the chart', async () => {
+    await drawnChart();
+    expect(legendHeading()).toBe('');
+    expect(legendValues()).toEqual(['', '']);
+    expect(band()).toBeNull();
+
+    await pointAt(0.2);
+    expect(legendHeading()).toBe('Bergen');
+    expect(legendValues()).toEqual(['40', '25']);
+    expect(band()).not.toBeNull();
+
+    await pointAt(0.9);
+    expect(legendHeading()).toBe('Oslo');
+    expect(legendValues()).toEqual(['20', '']);
+
+    // Over the axis there is no other place.
+    await pointAt(0.001);
+    expect(legendHeading()).toBe('Oslo');
+
+    await leave();
+    expect(legendHeading()).toBe('');
+    expect(band()).toBeNull();
+  });
+
+  it('move nothing on the page', async () => {
+    await drawnChart();
+    const top = (): number => chart().querySelector('svg.drawing')!.getBoundingClientRect().top;
+    const before = top();
+    await pointAt(0.2);
+    expect(top()).toBe(before);
+  });
+
+  it('stay after a tap, until another', async () => {
+    await drawnChart();
+    await tap(0.2);
+    await leave();
+    expect(legendHeading()).toBe('Bergen');
+    await pointAt(0.9);
+    expect(legendHeading()).toBe('Oslo');
+    await leave();
+    expect(legendHeading()).toBe('Bergen');
+    await tap(0.9);
+    await leave();
+    expect(legendHeading()).toBe('Oslo');
+  });
+
+  it('stay with their place when one before it leaves, and go with it', async () => {
+    const { host } = await drawnChart();
+    await tap(0.9);
+    await leave();
+    host.rows.set(SHOPS.slice(1));
+    await vi.waitFor(() => expect(legendValues()).toEqual(['20', '']));
+    expect(legendHeading()).toBe('Oslo');
+    host.rows.set(SHOPS.slice(0, 2));
+    await vi.waitFor(() => expect(legendHeading()).toBe(''));
+  });
+
+  it('are of the rows too when these are the series', async () => {
+    await drawnChart();
+    await tap(0.2);
+    await userEvent.click(chartButton('Swap rows and columns')!);
+    await leave();
+    expect(legendHeading()).toBe('');
+    await pointAt(0.9);
+    expect(legendHeading()).toBe('Costs');
+    expect(legend()).toEqual(['Bergen', 'Porto', 'Oslo']);
+    expect(legendValues()).toEqual(['25', '30', '']);
+  });
+
+  it('are found from top to bottom in bars, and from the right when one reads from there', async () => {
+    const { host } = await drawnChart((one) => one.type.set('bars'));
+    await pointAt(0.5, 0.1);
+    expect(legendHeading()).toBe('Bergen');
+    host.type.set('columns');
+    document.documentElement.dir = 'rtl';
+    onTestFinished(() => document.documentElement.removeAttribute('dir'));
+    await vi.waitFor(async () => {
+      await pointAt(0.1);
+      expect(legendHeading()).toBe('Oslo');
+    });
+  });
+});

@@ -8,6 +8,7 @@
     [attr.aria-describedby]="statusId"
     [attr.aria-labelledby]="titleId"
     (keydown.escape)="onEscape($event)"
+    (pointerleave)="pointed.leave()"
   >
     <div class="head">
       <div class="tools">
@@ -32,6 +33,9 @@
           >
             {{ words.table }}
           </button>
+          @if (drawing()) {
+            <button type="button" class="button" (click)="save()">{{ words.save }}</button>
+          }
         }
       </div>
       <button type="button" class="close" [attr.aria-label]="words.close" (click)="open.set(false)">
@@ -39,7 +43,7 @@
       </button>
     </div>
 
-    <p role="status" class="empty" [id]="statusId">{{ data() ? '' : words.empty }}</p>
+    <p role="status" class="status" [id]="statusId">{{ status() }}</p>
 
     @if (table(); as table) {
       <div class="box" [wjScrollStop]="words.values">
@@ -65,14 +69,17 @@
         </table>
       </div>
     } @else if (legend(); as legend) {
-      @if (legend.shared) {
-        <p class="shared">{{ legend.shared }}</p>
-      }
+      <p class="heading">{{ legend.heading }}</p>
       <ul role="list" class="legend">
-        @for (series of legend.series; track series.color) {
-          <li class="series">
-            <span [class]="`swatch color-${series.color}`"></span>
-            <span class="name">{{ series.words }}</span>
+        @for (item of legend.items; track item.color) {
+          <li class="item">
+            <svg aria-hidden="true" class="swatch" [attr.viewBox]="markBox">
+              <path [attr.class]="`mark fill color-${item.color}`" [attr.d]="item.mark" />
+            </svg>
+            <span class="words">
+              <span class="name">{{ item.words }}</span>
+              <span class="value">{{ item.value }}</span>
+            </span>
           </li>
         }
       </ul>
@@ -85,10 +92,25 @@
               [attr.aria-label]="drawingLabel()"
               [attr.height]="drawing.height"
               [attr.width]="drawing.width"
+              [wjPlacePointer]="drawing.bands"
+              (kept)="pointed.keep($event)"
+              (pointed)="pointed.pointAt($event)"
             >
+              @if (band(); as band) {
+                <rect
+                  class="band"
+                  [attr.height]="band.height"
+                  [attr.width]="band.width"
+                  [attr.x]="band.x"
+                  [attr.y]="band.y"
+                />
+              }
               <path class="grid" [attr.d]="drawing.grid" />
               @for (mark of drawing.marks; track $index) {
-                <path [attr.class]="classOf(mark)" [attr.d]="mark.path" />
+                <path
+                  [attr.class]="`mark ${mark.paint} color-${mark.color}`"
+                  [attr.d]="mark.path"
+                />
               }
               <path class="zero" [attr.d]="drawing.zeroLine" />
               @for (text of drawing.texts; track $index) {

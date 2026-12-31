@@ -11,6 +11,8 @@ export interface ChartData {
   readonly placeCount: number;
   /** Asked for one by one: of many places only the names of the drawn ones are read. */
   placeName(place: number): ChartName;
+  /** Which of the places that were taken it is: it stays the same when others are gone. */
+  placeIndex(place: number): number;
   /** Every series that was taken, and that the grid still has. */
   readonly series: readonly ChartSeries[];
   /** The first parts that all the names had, and that are not in them. */
@@ -44,6 +46,7 @@ export function readChart(plan: ChartPlan, source: ChartSource): ChartData {
   return {
     placeCount: rowsArePlaces ? rows.length : columns.length,
     placeName: rowsArePlaces ? rowName : columnName,
+    placeIndex: (place) => (rowsArePlaces ? rows : columns)[place].index,
     series: rowsArePlaces
       ? seriesOfColumns(rows, columns, columnName)
       : seriesOfRows(rows, columns, rowName),

@@ -24,6 +24,7 @@
     box-sizing: border-box;
     min-inline-size: 0;
     color: tokens.$color;
+    background: tokens.$background;
     font: tokens.$font;
   }
 
@@ -120,23 +121,29 @@
 
   // ----- Words -----
 
-  .empty,
-  .shared,
+  .status,
+  .heading,
   .sentence {
     margin: 0;
   }
 
   // Always there, for screen readers: only its text comes and goes, and without it no gap is seen.
-  .empty:empty {
+  .status:empty {
     margin-block-start: -0.5rem;
   }
 
-  .empty,
+  .status,
   .sentence {
     color: tokens.$placeholder-color;
   }
 
-  .shared {
+  // These lines are there while they are empty too: nothing moves when a place is pointed at.
+  .heading,
+  .value {
+    min-block-size: 1lh;
+  }
+
+  .heading {
     font-weight: 500;
   }
 
@@ -149,10 +156,16 @@
     list-style: none;
   }
 
-  .series {
+  .item {
     display: flex;
     gap: 0.5rem;
     align-items: baseline;
+  }
+
+  .words {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
   }
 
   .name {
@@ -160,18 +173,19 @@
     overflow-wrap: anywhere;
   }
 
+  .value {
+    overflow: hidden;
+    color: tokens.$placeholder-color;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .swatch {
     flex: none;
     inline-size: 0.75rem;
     block-size: 0.75rem;
-    border-radius: 0.125rem;
-    background: var(--color);
-
-    // The system would paint over the colour, which is the one of the drawing.
-    @include a11y.forced-colors {
-      border: 1px solid CanvasText;
-      forced-color-adjust: none;
-    }
+    overflow: visible;
   }
 
   // ----- Drawing -----
@@ -198,9 +212,13 @@
     stroke: tokens.$placeholder-color;
   }
 
-  .mark {
+  // The place that is pointed at.
+  .band {
+    fill: tokens.$row-hover-background;
+
     @include a11y.forced-colors {
-      stroke: CanvasText;
+      fill: none;
+      stroke: Highlight;
     }
   }
 
@@ -208,10 +226,34 @@
     fill: var(--color);
   }
 
+  .line {
+    fill: none;
+    stroke: var(--color);
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+
+  // The edge parts it from the next one.
+  .slice {
+    fill: var(--color);
+    stroke: tokens.$background;
+    stroke-width: 2;
+  }
+
+  .mark {
+    @include a11y.forced-colors {
+      stroke: CanvasText;
+    }
+  }
+
   @each $color in tokens.$chart-colors {
     .color-#{list.index(tokens.$chart-colors, $color) - 1} {
       --color: #{$color};
     }
+  }
+
+  .color-other {
+    --color: #{tokens.$placeholder-color};
   }
 
   // The places of the texts are from the left, whichever way they are written.

@@ -8,9 +8,12 @@ import {
 } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import {
+  WJ_GRID_CHART_EN,
   WjGrid,
   type WjGridApi,
   type WjGridCellMenu,
+  WjGridChart,
+  type WjGridChartType,
   type WjGridColumn,
   type WjGridColumnGroup,
   WjGridFormulas,
@@ -18,9 +21,6 @@ import {
   WjGridPaginator,
   type WjGridSortKey,
 } from '@wojciechjablonski/grid-angular';
-import { WjGridChart } from '../../features/chart/wj-grid-chart';
-import { WJ_GRID_CHART_EN } from '../../core/i18n/chart-texts';
-import type { WjGridChartType } from '../../core/model/wj-grid-chart-type';
 import type { ChartPort } from '../../core/contracts/chart-port';
 import type { ChartCells } from '../../core/logic/chart-cells';
 import { gridPortsOf } from '../../core/services/grid-ports';
@@ -97,6 +97,7 @@ export const SHOP_COLUMNS: readonly WjGridColumn<Shop>[] = [
     </wj-grid>
     @if (hasChart()) {
       <wj-grid-chart
+        [fileName]="fileName()"
         [for]="target() ?? grid"
         [label]="label()"
         [style.block-size]="chartHeight()"
@@ -138,6 +139,7 @@ export class ChartHost {
   readonly open = signal(false);
   readonly type = signal<WjGridChartType>('columns');
   readonly label = signal<string | undefined>(undefined);
+  readonly fileName = signal('chart');
   readonly texts = signal(WJ_GRID_CHART_EN);
   readonly chartWidth = signal('40rem');
   readonly chartHeight = signal<string | null>(null);
@@ -255,8 +257,30 @@ export function drawingLabel(): string | null {
   return chart().querySelector('svg[role="img"]')?.getAttribute('aria-label') ?? null;
 }
 
+/** The names in the legend. */
 export function legend(): string[] {
-  return textsOf('.legend li');
+  return textsOf('.legend .name');
+}
+
+/** What is under each of them. */
+export function legendValues(): string[] {
+  return textsOf('.legend .value');
+}
+
+/** What is before the legend: the names that are shared, and the place that is pointed at. */
+export function legendHeading(): string {
+  return textsOf('.heading').join('');
+}
+
+/** Moves the mouse over the drawing, to a part of its width and of its height. */
+export async function pointAt(x: number, y = 0.5): Promise<void> {
+  const svg = chart().querySelector('svg.drawing')!;
+  const { left, top, width, height } = svg.getBoundingClientRect();
+  const at = { clientX: left + x * width, clientY: top + y * height };
+  svg.dispatchEvent(
+    new PointerEvent('pointermove', { ...at, bubbles: true, pointerType: 'mouse' }),
+  );
+  await settle();
 }
 
 /** What the chart says under the drawing. */

@@ -1,5 +1,5 @@
 import { userEvent } from 'vitest/browser';
-import { WJ_GRID_CHART_IT } from '../core/i18n/chart-texts';
+import { WJ_GRID_CHART_IT } from '@wojciechjablonski/grid-angular';
 import { menuLabels, rightClick } from './testing/cell-menu';
 import {
   CITY,
@@ -17,6 +17,7 @@ import {
   drawnChart,
   fakeClock,
   legend,
+  legendHeading,
   markCells,
   pass,
   sentences,
@@ -240,11 +241,11 @@ describe('the drawing of a chart (#891, D11 to D17)', () => {
 
   it('has a path for each series, in its colour, as in the legend', async () => {
     await drawnChart();
-    const colours = (selector: string, property: 'fill' | 'backgroundColor'): string[] =>
-      [...chart().querySelectorAll(selector)].map((one) => getComputedStyle(one)[property]);
-    const marks = colours('svg .mark', 'fill');
+    const colours = (selector: string): string[] =>
+      [...chart().querySelectorAll(selector)].map((one) => getComputedStyle(one).fill);
+    const marks = colours('svg.drawing .mark');
     expect(new Set(marks).size).toBe(2);
-    expect(colours('.legend .swatch', 'backgroundColor')).toEqual(marks);
+    expect(colours('.legend .mark')).toEqual(marks);
   });
 
   it('swaps the rows and the columns, until others are marked', async () => {
@@ -284,7 +285,7 @@ describe('the drawing of a chart (#891, D11 to D17)', () => {
         ),
       );
     });
-    expect(chart().querySelector('.shared')?.textContent.trim()).toBe('2025');
+    expect(legendHeading()).toBe('2025');
     expect(legend()).toEqual(['Sales', 'Costs']);
     expect(drawingLabel()).toMatch(/^2025\. Columns: Sales, Costs\./);
   });

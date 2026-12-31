@@ -59,7 +59,8 @@ export function piePartsOf(data: ChartData): readonly PiePart[] {
 }
 
 /** The parts from the top, clockwise, also from right to left, with their percentages. */
-export function drawPie(parts: readonly PiePart[], frame: ChartFrame): ChartDrawing {
+export function drawPie(data: ChartData, frame: ChartFrame): ChartDrawing {
+  const parts = piePartsOf(data);
   const labels = percentLabels(parts, frame.locale);
   const widest = Math.max(0, ...labels.map((label) => frame.measure(label)));
   const radius = Math.min(
@@ -80,7 +81,8 @@ export function drawPie(parts: readonly PiePart[], frame: ChartFrame): ChartDraw
       slices.map(({ from, to, part }) => labelAt(pie, (from + to) / 2, labels[part], frame)),
       frame,
     ),
-    shownPlaces: parts.length,
+    // Those without a part of their own are with the others, or blank.
+    shownPlaces: data.placeCount,
   };
 }
 
