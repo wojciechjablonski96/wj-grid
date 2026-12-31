@@ -12,7 +12,7 @@ import type { SheetSide } from './sheet-source';
 
 interface Line {
   readonly id: number;
-  readonly amount: number | string | null;
+  readonly amount: Date | number | string | null;
   readonly name?: string;
 }
 type Column = WjGridColumn<unknown>;
@@ -167,6 +167,31 @@ describe('a revision of the sheet (#887, D22)', () => {
     rate.set(4);
     expect(own()).toBe(109);
     expect(amounts()).toEqual([5]);
+  });
+
+  it('gives a row outside the sheet a new result for a signal that only its cells read', () => {
+    const rate = signal(3);
+    const outside = line(9, '=[rate] * 2');
+    const { column } = sheetOf([line(1, 5)], {
+      columns: [AMOUNT, { ...RATE, value: ({ id }) => (id === 9 ? rate() : 1) }],
+    });
+    const own = computed(() => column('amount').value(outside));
+    expect(own()).toBe(6);
+    rate.set(4);
+    expect(own()).toBe(8);
+    expect(column('amount').value(outside)).toBe(8);
+  });
+
+  it('gives a day as a text, also among dates', () => {
+    const format = vi.fn((day: unknown) => String(day instanceof Date));
+    const DUE: WjGridColumn<Line> = { ...AMOUNT, type: 'date', format };
+    const { column, amounts } = sheetOf(
+      [line(1, new Date(2026, 11, 31)), line(2, '=[amount]"1" + 1')],
+      { columns: [DUE] },
+    );
+    expect(amounts()[1]).toBe('2027-01-01');
+    expect(column('amount').text(line(2, '=[amount]"1" + 1'))).toBe('false');
+    expect(format).toHaveBeenCalledWith('2027-01-01', expect.anything());
   });
 
   it('reads a text as it is shown', () => {

@@ -18,8 +18,6 @@ export class FormulaRevision<T> {
   private readonly columns: Map<string, FormulaColumn<T> | null>;
   private readonly links: FormulaLinks<T>;
   private readonly order = new FormulaOrder(finish);
-  /** The cells of rows that are not in the sheet, such as pinned ones. */
-  private readonly outsideRows = new Map<T, OutsideRow>();
 
   constructor(
     private readonly sheet: FormulaSheet<T>,
@@ -73,17 +71,15 @@ export class FormulaRevision<T> {
     last.forEach((link) => link());
   }
 
+  /**
+   * The cells of a row that is not in the sheet, such as a pinned one. They are read each time: a
+   * revision is made again when the cells of the sheet change, and not for a signal that only this
+   * row reads.
+   */
   private outsideRow(row: T): OutsideRow {
-    let cells = this.outsideRows.get(row);
-    if (!cells) {
-      cells = new Map(this.formulaColumns.map((column) => [column.id, column.outside(row)]));
-      this.outsideRows.set(row, cells);
-      this.linkOutside(row, cells);
-    }
-    return cells;
-  }
-
-  private linkOutside(row: T, cells: OutsideRow): void {
+    const cells: OutsideRow = new Map(
+      this.formulaColumns.map((column) => [column.id, column.outside(row)]),
+    );
     const own: OwnRow<T> = {
       index: null,
       cellOf: (column) => (cells.has(column.id) ? cells.get(column.id)! : column.outside(row)),
@@ -93,6 +89,7 @@ export class FormulaRevision<T> {
         this.links.link(cell, own);
       }
     }
+    return cells;
   }
 
   private columnOf(id: string): FormulaColumn<T> | null {

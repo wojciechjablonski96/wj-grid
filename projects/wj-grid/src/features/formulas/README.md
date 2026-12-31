@@ -31,9 +31,10 @@ the same text everywhere, so it is exported with the part that writes and copies
 - What writes compares and sends `stored`, never `value`: a result must not take the place of a formula (D10).
 - A wrong formula is a blank with the sign of an error. The functions of the app get `null` for it, and its `format` is
   not called. A total over it is a blank too (D13).
+- A day is given as `YYYY-MM-DD`, also in a column whose other cells hold a `Date` (D3).
 - The values of a column are read once for each change of the rows, and only when a formula names the column.
-- A row that is not in `rows` (a pinned one, one from before a change) is calculated with its own cells, and has no
-  address.
+- A row that is not in `rows` (a pinned one, one from before a change) is calculated with its own cells, each time it
+  is asked for, and has no address.
 - With the rows of a server nothing is calculated: formulas are shown as texts, with a dev warning (D18).
 - A column of texts with a `format` has no formulas, with a dev warning (D2).
 

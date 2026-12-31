@@ -88,6 +88,9 @@ value.
       formula…" do nothing. Its totals are as in D13. `resolve-column.ts` does this from the flag alone.
 - **D3. The kind of a cell is the `type` of its column,** as in #886, D5. A formula must give that kind, or a blank.
   So the column still has one kind for its sort, filter and total, and a formula can be checked before it runs.
+  - A day is given as `YYYY-MM-DD`, as a calculated column and the date field in an empty cell give it, also where the
+    other cells hold a `Date`: the kind of one result cannot depend on what other rows hold. So `format`, `compare`
+    and the template of a column of `Date`s with formulas have to take both, and the docs say it.
 
 ### How a cell is named
 
@@ -174,7 +177,8 @@ value.
 
 - **D10. A formula is a value like the others for what writes.**
   - Delete clears a cell with a formula, right or wrong, if the cell can be edited. In a column whose own cells cannot
-    be cleared, such as yes/no, it writes `null`.
+    be cleared, such as yes/no, it writes `null`; with no formula among the marked cells the key does nothing there,
+    as before.
   - A row dragged to another group gets the group's value, which is a result and never a formula. If the cell that
     would change has a formula itself, the row cannot be dropped there, as with a cell that is not editable.
 
@@ -307,7 +311,7 @@ value.
   - A row object that is not in `rows` is calculated for itself, with its own cells read from the object: a pinned
     row, or one from before a change that the flash compares. Its ranges are held to the limit of the sheet on top of
     those of the sheet, but not counted for the other such rows: the order in which they are asked for does not
-    matter.
+    matter. Its results are not kept: a revision does not end when a signal changes that only this row reads.
   - `TODAY()` is one day for the whole revision.
   - Trying a formula, for the line under the field and for `validate`, is a revision with some cells replaced.
   - Limits, for the texts in the data as well: 2,000 characters stored, with the `=`, 100 levels and 1,000 nodes;

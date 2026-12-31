@@ -53,7 +53,7 @@ describe('clearChanges (#281, D3)', () => {
     const options = { editor: { options: [] } };
     expect(cleared(true, { type: 'boolean' })).toBe('kept');
     expect(cleared('nurse', options)).toBe('kept');
-    expect(canBeCleared(resolve(options))).toBe(false);
+    expect(canBeCleared(resolve(options), [{ value: 'a' }])).toBe(false);
     expect(cleared('nurse', { ...options, parse: () => null })).toBeNull();
     expect(cleared(5, { parse: (text) => Number(text) })).toBe(0);
     expect(cleared(0, { parse: (text) => Number(text) })).toBe('kept');
@@ -71,7 +71,6 @@ describe('clearChanges, with formulas (#887, D10)', () => {
 
   function clearedIn(value: unknown, extra: Extra = {}): unknown {
     const column = formulaColumn({ [RIGHT]: 2 }, extra);
-    expect(canBeCleared(column)).toBe(true);
     const { changes, refused } = clearChanges([{ value }], [column]);
     return changes[0] ?? (refused === 0 ? 'kept' : 'refused');
   }
@@ -88,6 +87,13 @@ describe('clearChanges, with formulas (#887, D10)', () => {
       expect(clearedIn(RIGHT, extra)).toMatchObject({ value: null, previous: RIGHT });
       expect(clearedIn(true, extra)).toBe('kept');
     }
+  });
+
+  it('has something to do in a column without an empty value only for a formula', () => {
+    const column = formulaColumn({ [RIGHT]: true }, { type: 'boolean' });
+    expect(canBeCleared(column, [{ value: true }, { value: RIGHT }])).toBe(true);
+    expect(canBeCleared(column, [{ value: true }, { value: null }])).toBe(false);
+    expect(canBeCleared(formulaColumn({}), [{ value: null }])).toBe(true);
   });
 
   it('leaves it where the cell is locked, or `validate` wants a value', () => {

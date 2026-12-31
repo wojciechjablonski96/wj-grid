@@ -18,7 +18,7 @@ import {
   showFormulas,
   textsIn,
 } from './testing/formulas-host';
-import { active, findCell, gridElement, press, settle } from './testing/grid-dom';
+import { active, announcement, findCell, gridElement, press, settle } from './testing/grid-dom';
 
 /* The results of formulas in cells, wherever the grid reads a value (#887), on a real grid. */
 
@@ -198,6 +198,19 @@ describe('what the user does to a cell with a formula (#887, D10)', () => {
 
     await press('{Control>}y{/Control}');
     expect(host.lastChange()).toMatchObject({ value: null, previous: '=[price] * [quantity]' });
+  });
+
+  it('undo says the error that comes back with the formula, though its message is the same', async () => {
+    await showFormulas((given) => {
+      const total = { ...TOTAL_COLUMN, cellError: () => 'Not approved' };
+      given.columns.set(COST_COLUMNS.map((column) => (column.id === 'total' ? total : column)));
+    });
+    cellOf('Total', 2).focus();
+    await press('{Delete}');
+    await vi.waitFor(() => expect(announcement()).toContain('Not approved'));
+    await press('{Control>}z{/Control}');
+    expect(announcement()).not.toContain('Not approved');
+    await vi.waitFor(() => expect(announcement()).toContain('Not approved'));
   });
 
   it('undo leaves alone a formula that the app changed since', async () => {

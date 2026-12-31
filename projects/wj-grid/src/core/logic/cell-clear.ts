@@ -4,7 +4,6 @@ import { cellChange, hasFormulaAt } from './cell-change';
 import { isCarriedBy, typedKindOf } from './cell-editor';
 import { isEditableAt, isSameValue } from './cell-fill';
 import { refusalOf } from './cell-validation';
-import { hasFormulas } from './formula-text';
 import type { ResolvedColumn } from './resolve-column';
 
 export interface ClearResult<T> {
@@ -28,9 +27,9 @@ export function clearChanges<T>(
   };
 }
 
-/** Whether Delete has a value to give cells of the column: it always has for a formula (#887, D10). */
-export function canBeCleared<T>(column: ResolvedColumn<T>): boolean {
-  return hasEmptyValue(column) || hasFormulas(column.source);
+/** Whether Delete has a value to give the cells of the column in these rows, or a formula to take. */
+export function canBeCleared<T>(column: ResolvedColumn<T>, rows: readonly T[]): boolean {
+  return hasEmptyValue(column) || rows.some((row) => hasFormulaAt(column, row));
 }
 
 /** The change of a cell; `kept` when it is not Delete's to empty, or empty already. */

@@ -15,16 +15,16 @@ export class CellClear<T> implements KeyHandler {
     if (!isClearKey || hasAnyModifier(event) || !this.port.isOn() || !source) {
       return 'pass';
     }
+    const rows = appRowsOf(this.port.items().slice(source.firstRow, source.lastRow + 1));
     const columns = this.port.columnModel
       .resolved()
       .slice(source.firstColumn, source.lastColumn + 1)
-      .filter((column) => mayBeEditable(column.source) && canBeCleared(column));
+      .filter((column) => mayBeEditable(column.source) && canBeCleared(column, rows));
     if (columns.length === 0) {
       return 'pass';
     }
     event.preventDefault();
     if (!event.repeat) {
-      const rows = appRowsOf(this.port.items().slice(source.firstRow, source.lastRow + 1));
       const { changes, refused } = clearChanges(rows, columns, (row, columnId) =>
         this.port.mayWrite(row, columnId),
       );
