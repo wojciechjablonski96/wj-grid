@@ -70,6 +70,8 @@ here knows about a feature or about `WjGrid`.
   `tree-change.ts` moves rows when the app changes them, `sent-tree.ts` is what the grid sees, and
   `tree-warnings.ts` says what the app got wrong. The grid reaches its `RemotePort`
   through `services/remote-ports.ts`, as the paginator reaches the grid's.
+- `state-schema/`: `wjGridStateSchema` (#894): the JSON schema for a language model of the app, and its answer read
+  into a state of the grid, with the words for it: [its README](./state-schema/README.md). The grid does not use it.
 - `draft/`: `wjGridDraft` (#281): changes of cells not saved yet, for the app. The grid does not use it.
 - `styles/`: `_direction.scss` (the order and the side of a text the grid did not write, #293),
   `_tokens.scss` (every `--wj-grid-*` property with its fallback; those of the header labels, of the texts
@@ -106,7 +108,7 @@ in their TSDoc.
 
 ### Without Angular
 
-`model/`, `logic/`, `export/` and `i18n/` import nothing from `@angular/*`, not even a type, and only
+`model/`, `logic/`, `export/`, `i18n/` and `state-schema/` import nothing from `@angular/*`, not even a type, and only
 from each other: through another folder they would reach Angular again (#797). ESLint reports both, in
 the specs too.
 

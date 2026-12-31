@@ -1,13 +1,13 @@
 import { type WritableSignal, computed, signal } from '@angular/core';
 import type { FilteringPort } from '../../core/contracts/filtering-port';
 import type { MenuContributor, MenuItem } from '../../core/contracts/menu-contributor';
+import { filterText } from '../../core/logic/filter-text';
 import { isPlainObject } from '../../core/logic/plain-object';
+import { isSameFilter } from '../../core/logic/same-filter';
 import type { WjGridResolvedColumn } from '../../core/angular/wj-grid-resolved-column';
 import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { WjGridColumnFilter, WjGridFilters } from '../../core/model/wj-grid-filter';
 import { type FilterItemId, filterMenuItems } from './filter-menu-items';
-import { filterText } from './filter-text';
-import { isSameFilter } from './same-filter';
 
 /**
  * Filtering by the user: the only writer of the `filters` model after a user action, what it

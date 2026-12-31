@@ -1,5 +1,6 @@
 import type { DistinctValue } from '../../core/logic/distinct-values';
 import { allowedKeys, conditionsAlone } from '../../core/logic/filter-rows';
+import { isSameFilter } from '../../core/logic/same-filter';
 import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
 import type { WjGridColumnFilter, WjGridConditionFilter } from '../../core/model/wj-grid-filter';
 import type { FilterSubject } from './filter-dialog-state';
@@ -10,7 +11,6 @@ import {
   isSameDraft,
   readDraft,
 } from './filter-draft';
-import { isSameFilter } from './same-filter';
 import { type CheckedKeys, areSameKeys, valueFilterOf } from './value-draft';
 
 /** What the dialog edits: conditions, a set of values, or both (#884, D5). */

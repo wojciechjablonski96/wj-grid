@@ -1,6 +1,6 @@
-import { WJ_GRID_EN, WJ_GRID_IT, type WjGridTextSet } from '../../core/i18n/wj-grid-texts';
-import type { WjGridColumnType } from '../../core/model/wj-grid-column-base';
-import type { WjGridColumnFilter, WjGridFilterCondition } from '../../core/model/wj-grid-filter';
+import { WJ_GRID_EN, WJ_GRID_IT, type WjGridTextSet } from '../i18n/wj-grid-texts';
+import type { WjGridColumnType } from '../model/wj-grid-column-base';
+import type { WjGridColumnFilter, WjGridFilterCondition } from '../model/wj-grid-filter';
 import { filterText, keyFormat } from './filter-text';
 
 function words(

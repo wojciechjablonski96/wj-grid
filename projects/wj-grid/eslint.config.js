@@ -102,7 +102,7 @@ module.exports = defineConfig([
   // What a grid for another framework takes as it is (#797): nothing of Angular, not even a type,
   // directly or through another folder.
   {
-    files: ['**/src/core/{logic,model,export,i18n}/**/*.ts'],
+    files: ['**/src/core/{logic,model,export,i18n,state-schema}/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -111,11 +111,12 @@ module.exports = defineConfig([
           patterns: [
             {
               regex: '^@angular/',
-              message: 'core/{logic,model,export,i18n} hold what does not depend on Angular.',
+              message:
+                'core/{logic,model,export,i18n,state-schema} hold what does not depend on Angular.',
             },
             {
-              regex: '^\\.\\./(?!(logic|model|export|i18n)/)',
-              message: 'core/{logic,model,export,i18n} import only from each other.',
+              regex: '^\\.\\./(?!(logic|model|export|i18n|state-schema)/)',
+              message: 'core/{logic,model,export,i18n,state-schema} import only from each other.',
             },
           ],
         },
@@ -125,7 +126,7 @@ module.exports = defineConfig([
         'error',
         {
           selector: 'TSImportType, ImportExpression',
-          message: 'core/{logic,model,export,i18n} import at the top of the file.',
+          message: 'core/{logic,model,export,i18n,state-schema} import at the top of the file.',
         },
       ],
     },

@@ -29,7 +29,8 @@ export type { WjGridChartTexts } from './core/i18n/chart-texts';
 export { WjGridSparkline } from './features/sparkline/wj-grid-sparkline';
 export type { WjGridSparklineSummary, WjGridSparklineType } from './core/model/wj-grid-sparkline';
 export { wjGridSparklineText } from './core/logic/sparkline-text';
-export type { WjGridSparklineIntl, WjGridSparklineTextOptions } from './core/logic/sparkline-text';
+export type { WjGridSparklineTextOptions } from './core/logic/sparkline-text';
+export type { WjGridTextSource } from './core/i18n/text-source';
 export { WjGridSidePanel } from './features/side-panel/wj-grid-side-panel';
 export { WjGridStatusBar } from './features/status-bar/wj-grid-status-bar';
 export { WjGridSortControl } from './features/sorting/wj-grid-sort-control';
@@ -153,3 +154,10 @@ export type {
 } from './core/model/wj-grid-row-selection';
 export type { WjGridPivot, WjGridPivotValue } from './core/model/wj-grid-pivot';
 export type { WjGridState } from './core/model/wj-grid-state';
+export { wjGridStateSchema } from './core/state-schema/state-schema';
+export type {
+  WjGridStateAnswer,
+  WjGridStatePart,
+  WjGridStateSchema,
+  WjGridStateSchemaOptions,
+} from './core/model/wj-grid-state-schema';
