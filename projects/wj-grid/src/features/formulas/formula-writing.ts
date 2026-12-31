@@ -20,6 +20,7 @@ import {
   type WritingSheet,
   type WrittenFormula,
   keysIn,
+  missingRow,
   readWritten,
   writtenPlace,
 } from '../../core/logic/written-formula';
@@ -35,10 +36,14 @@ interface HeldValue {
 
 type StayingCodes = ReadonlySet<FormulaProblem['code']>;
 
-/** A cell that it reads can be repaired next, and a missing key that is new was found before. */
+/** A cell that it reads can be repaired next, and only the keys that were there may miss a row. */
 const STAY_IN_DRAFT: StayingCodes = new Set(['key', 'wrong-cell']);
 /** Whether there is a circle is known only when all the cells of a block are in. */
 const STAY_IN_BLOCK: StayingCodes = new Set(['key', 'wrong-cell', 'circle']);
+/** What is wrong whatever the other cells have. */
+const STAY_AT_LAST: StayingCodes = new Set(['key']);
+/** Each formula can be wrong only without the one before it, and a block can have thousands. */
+const MOST_READINGS = 10;
 
 const NO_KEYS: ReadonlySet<string> = new Set();
 
@@ -67,15 +72,33 @@ export class FormulaWriting implements FormulaBlocks {
     };
   }
 
+  /** A refused formula is not in its cell, so what reads that cell is read again without it. */
   readBlock(entries: readonly FormulaEntry[]): readonly FormulaReading[] {
-    const contents = entries.map((entry) => this.contentOf(entry));
+    let contents = entries.map((entry) => this.contentOf(entry));
+    for (let left = MOST_READINGS - 1; left > 0; left--) {
+      const readings = this.readTogether(entries, contents, STAY_IN_BLOCK);
+      const kept = contents.map((content, index) => keptOf(content, readings[index]));
+      if (kept.every((content, index) => content === contents[index])) {
+        return readings;
+      }
+      contents = kept;
+    }
+    // Only what reads no wrong cell stays, so nothing depends on what is refused now.
+    return this.readTogether(entries, contents, STAY_AT_LAST);
+  }
+
+  private readTogether(
+    entries: readonly FormulaEntry[],
+    contents: readonly EntryContent[],
+    staying: StayingCodes,
+  ): readonly FormulaReading[] {
     const tried = entries.flatMap((entry, index) => this.triedCell(entry, contents[index]) ?? []);
     const revision = this.results.trying(tried);
     const sheet = this.results.writing();
     return entries.map((entry, index) => {
       const content = contents[index];
       if (content && 'stored' in content) {
-        return this.readingOf(entry, content, { revision, sheet, staying: STAY_IN_BLOCK });
+        return this.readingOf(entry, content, { revision, sheet, staying });
       }
       const isValue = content !== null && 'value' in content;
       return {
@@ -110,6 +133,11 @@ export class FormulaWriting implements FormulaBlocks {
     }
     // The object of the row may be another one since the field was opened.
     const rows = this.results.rows();
+    // The row that a text names can go while the field is open.
+    const lost = missingRow(formulaTokens(written.stored), rows, known);
+    if (lost) {
+      return { stored: null, result: null, problem: this.noteOf(lost, written, sheet) };
+    }
     const address = rows.addressOfSame(row);
     const place = { row: address === null ? row : rows.all[address - 1], columnId };
     const revision = this.results.trying([{ ...place, cell: { formula: written.stored } }]);
@@ -125,14 +153,21 @@ export class FormulaWriting implements FormulaBlocks {
     if (!problem) {
       return { stored: written.stored, result: value, problem: null };
     }
-    const { stored } = written;
-    const said = this.withAddressIn(sheet.rows, problem);
-    const text = formulaProblemText(said, { ...sheet, stored }, this.texts());
     return {
-      stored: staying.has(problem.code) ? stored : null,
+      stored: staying.has(problem.code) ? written.stored : null,
       result: null,
-      problem: { text, ...writtenPlace(problem, written) },
+      problem: this.noteOf(problem, written, sheet),
     };
+  }
+
+  private noteOf(
+    problem: FormulaProblem,
+    written: WrittenFormula,
+    sheet: WritingSheet<unknown>,
+  ): FormulaNote {
+    const said = this.withAddressIn(sheet.rows, problem);
+    const text = formulaProblemText(said, { ...sheet, stored: written.stored }, this.texts());
+    return { text, ...writtenPlace(problem, written) };
   }
 
   /** The wrong cell that it reads is named by the numbers on the screen. */
@@ -186,6 +221,12 @@ export class FormulaWriting implements FormulaBlocks {
   private column(id: string): SourceColumn | undefined {
     return this.results.source().columns.get(id);
   }
+}
+
+/** What stays of an entry: when its formula is refused, only why. */
+function keptOf(content: EntryContent, { stored, problem }: FormulaReading): EntryContent {
+  const isRefused = content !== null && 'stored' in content && stored === null;
+  return isRefused && problem ? { problem } : content;
 }
 
 /** A revision with what is written in place, and how it is told to people. */

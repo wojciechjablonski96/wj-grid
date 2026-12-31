@@ -19,7 +19,7 @@ text is.
   `SheetReading` (`sheet-reading.ts`), one revision of the sheet, from a `SheetSource` (`sheet-source.ts`), what stays
   the same while only the rows change.
 - `FormulaWriting` (`formula-writing.ts`): reads what people write before it is saved. `lift` and `readBlock` are for
-  copies and fills, with the whole block in place; `open` is for a field, and keeps the addresses of that moment until
+  copies and fills, with the whole block in place but for what is refused; `open` is for a field, and keeps the addresses of that moment until
   its draft is closed. Its words are in `../../core/logic/formula-problem-text.ts`.
 - `WrittenCell` (`written-cell.ts`): the `FormulaCell` that the grid edits, over such a draft. `outcome` says what a text puts in the
   cell, a formula or a value (`../../core/logic/written-value.ts`), or why it is refused.

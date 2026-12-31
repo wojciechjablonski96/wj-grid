@@ -70,6 +70,42 @@ describe('FormulaWriting, for a block', () => {
     expect(value.result).toBe(7);
   });
 
+  it('reads what the cells keep where a formula is refused', () => {
+    const { at, block } = writingOf([line(1, 30), line(2, 5), line(3, 1)]);
+    const readings = block(
+      { ...at(2), content: { text: '=[Amount]2 - 1' } },
+      { ...at(1), content: { text: '=[Amount]1 - 100' } },
+      { ...at(0), content: { text: '="x"' } },
+    );
+    expect(readings.map(({ stored, result }) => [stored, result])).toEqual([
+      ['=[amount]"2" - 1', -71],
+      ['=[amount]"1" - 100', -70],
+      [null, null],
+    ]);
+  });
+
+  it('refuses a formula that is wrong only with what the cells keep', () => {
+    const { at, block } = writingOf([line(1, 30), line(2, 5), line(3, 1)]);
+    const readings = block(
+      { ...at(0), content: { text: '="x"' } },
+      { ...at(1), content: { text: '=[Amount]1 & "x"' } },
+      { ...at(2), content: { text: '=[Amount]2 * 2' } },
+    );
+    expect(readings.map(({ stored, result }) => [stored, result])).toEqual([
+      [null, null],
+      [null, null],
+      ['=[amount]"2" * 2', 10],
+    ]);
+  });
+
+  it('does not read a long chain of refusals again and again', () => {
+    const lines = Array.from({ length: 200 }, (_, index) => line(index + 1, 1));
+    const { at, block } = writingOf(lines);
+    const texts = lines.map((_, index) => (index === 0 ? '="x"' : `=[Amount]${index} & "x"`));
+    const readings = block(...texts.map((text, index) => ({ ...at(index), content: { text } })));
+    expect(readings.every(({ stored }) => stored === null)).toBe(true);
+  });
+
   it('copies a key without a row as it is, with its error', () => {
     const { at, lifted, block } = writingOf([line(1, '=[amount]"8"'), line(2, 1)]);
     expect(block({ ...at(1), content: lifted(0) })).toMatchObject([
@@ -156,6 +192,26 @@ describe('FormulaWriting, for a field', () => {
     const draft = writing.open(at(0));
     expect(draft.read('=[Amount]"8" + 1').stored).toBe('=[amount]"8" + 1');
     expect(draft.read('=[Amount]"8" + [Amount]"9"').stored).toBeNull();
+  });
+
+  it('refuses the key of a row that went while it was open', () => {
+    const { rows, writing, at } = writingOf([line(1, 5), line(2, 1)]);
+    const draft = writing.open(at(0));
+    rows.update(([first]) => [first]);
+    expect(draft.read('=[Amount]2')).toEqual({
+      stored: null,
+      result: null,
+      problem: { text: 'There is no row “2”', start: 1, end: 10 },
+    });
+  });
+
+  it('refuses it also after a missing key that was in the text', () => {
+    const { rows, writing, at } = writingOf([line(1, '=[amount]"8"'), line(2, 1)]);
+    const draft = writing.open(at(0));
+    rows.update(([first]) => [first]);
+    const { stored, problem } = draft.read('=[Amount]"8" + [Amount]2');
+    expect(stored).toBeNull();
+    expect(problem).toEqual({ text: 'There is no row “2”', start: 15, end: 24 });
   });
 
   it('keeps the addresses of the moment it was opened, until it is closed', () => {

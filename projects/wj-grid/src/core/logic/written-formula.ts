@@ -67,7 +67,7 @@ function isPiece({ kind }: ExpressionToken): boolean {
 }
 
 /** The first row that is named and is not there. An address that has one is a key by now. */
-function missingRow<T>(
+export function missingRow<T>(
   tokens: readonly ExpressionToken[],
   rows: SheetRows<T>,
   known: ReadonlySet<string>,

@@ -374,6 +374,17 @@ describe('the addresses while the field is open (#887, D15)', () => {
     expect(rowNumbers().slice(0, 3)).toEqual(['1', '2', '3']);
   });
 
+  it('go with the field when nothing calculates any longer', async () => {
+    await show();
+    await on('Price', 2, '=');
+    await write('=[Quantity] * 2');
+    host.hasFormulas.set(false);
+    await settle();
+    expect(area()).toBeNull();
+    expect(announcement()).toBe(TEXTS.cellNotChanged(null));
+    expect(host.changes).toEqual([]);
+  });
+
   it('are live again when the row goes away', async () => {
     await show();
     await on('Price', 2, '=5');

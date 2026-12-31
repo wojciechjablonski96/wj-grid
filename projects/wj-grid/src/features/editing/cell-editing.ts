@@ -82,7 +82,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** The edited cell left the page, or may not be edited any longer. */
   readonly isStale = computed(() => {
     const edited = this.edited();
-    return edited !== null && this.places.find(edited) === null;
+    return edited !== null && this.placeOf(edited) === null;
   });
 
   /** The value the app's control gave last, not sent yet. */
@@ -544,7 +544,7 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
   /** Sends what is new. Why it cannot be kept, or `null` when nothing is left to send. */
   private keep(end: ListEnd): Refusal | null {
     const edited = this.edited();
-    const place = edited && this.places.find(edited);
+    const place = edited && this.placeOf(edited);
     if (!edited || !place) {
       return null;
     }
@@ -562,6 +562,14 @@ export class CellEditing<T> implements KeyHandler, CellMenuCommands {
       this.port.announcer.announceLater(() => this.changeStillToCome(edited, value));
     }
     return null;
+  }
+
+  /** Where the edited cell is; `null` when its field cannot write to it any longer. */
+  private placeOf(edited: EditedCell<T>): CellPlace | null {
+    const place = this.places.find(edited);
+    const isLost =
+      edited.editor.kind === 'formula' && !!place && !this.places.canWriteFormulaAt(place);
+    return isLost ? null : place;
   }
 
   /** What the user gave, before it is checked. */
