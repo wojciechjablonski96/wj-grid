@@ -26,6 +26,16 @@ export interface BenchApi {
    */
   pivot(): Promise<number>;
   /**
+   * One sample of a chart (#891) of every row with three columns: ms from its opening, with the
+   * cells marked before, to the settled end point.
+   */
+  chart(): Promise<number>;
+  /**
+   * One sample of the tree of a server (#885) with 10,000 rows here in 200 contents: ms from the
+   * arrival of one more block to the settled end point.
+   */
+  serverTree(): Promise<number>;
+  /**
    * The untimed start of a scroll sample (D4): reset, settle, `gc()`, one rAF and message. Cards
    * lose their measured heights, so the scroll measures them again (#328).
    */

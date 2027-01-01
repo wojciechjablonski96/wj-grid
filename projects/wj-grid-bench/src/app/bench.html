@@ -67,14 +67,15 @@
 <wj-grid
   #grid
   class="grid"
-  rowSelection="multiple"
+  [rowSelection]="marksCells() ? undefined : 'multiple'"
   [cellSelection]="marksCells()"
   [class.phone]="phone()"
   [cardBelow]="cardBelow()"
   [ariaLabel]="title()"
   [calculatedColumns]="calculated()"
   [columns]="columns()"
-  [rows]="rows()"
+  [remote]="remote()"
+  [rows]="remote()?.rows ?? rows()"
   [pinnedTopRows]="topRows()"
   [pinnedBottomRows]="bottomRows()"
   [rowId]="rowId"
@@ -97,3 +98,6 @@
     <ng-template let-row [wjGridRowDetail]="rows()">Details of {{ row.id }}</ng-template>
   }
 </wj-grid>
+@if (hasChart()) {
+  <wj-grid-chart class="chart" [for]="grid" [(open)]="isChartOpen" />
+}

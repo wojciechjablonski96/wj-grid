@@ -34,6 +34,14 @@ h1 {
   border-block-start: 1px solid var(--mat-sys-outline-variant);
 }
 
+// Over the grid, whose size and rows stay as they are while it opens (#891).
+.chart {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline: 0;
+  block-size: 20rem;
+}
+
 // 360 px, the narrowest phone the quality bars name (#328).
 .phone {
   inline-size: 22.5rem;

@@ -49,6 +49,12 @@ From the root:
   - **Measure a pivot** (#888): time to the settled render after making 48 columns, 12 values with four totals
     each, next to 500 groups of rows, and after sorting by one of them, median of 5. Target of the first, for
     100,000 rows: 500 ms;
+  - **Measure a chart** (#891): time from the opening of a chart to the settled render, with every cell of three
+    columns marked, a name and two numbers, median of 5. Target for 100,000 rows: 100 ms;
+  - **Measure a tree** (#286): time to the settled render after opening one row and all of them, selecting a row
+    with all those under it, and the next word of the quick filter, median of 5;
+  - **Measure the tree of a server** (#885): time from the arrival of one more block to the settled render, with
+    10,000 rows here under 200 open rows, median of 5. Target: 300 ms;
   - **Measure dragging**: the frames while dragging a column's resize handle;
   - **Measure move and hide**: time to the settled render after moving and hiding a column, through
     `columns` and through `order` and `visibility`, median of 5;
@@ -62,9 +68,10 @@ From the root:
   changes them to 100,000, the size of #294.
 - `window.wjGridBench` (`BenchApi` in `src/app/bench-api.ts`, implemented by
   `BenchWindowApi`): what the driver calls, one call at a time: `load`, `firstPaint`, `sort`,
-  `switchLayout`, `quickFilter`, `pivot`, `prepareScroll`, `scroll`. `sampleSwitch`
+  `switchLayout`, `quickFilter`, `pivot`, `chart`, `serverTree`, `prepareScroll`, `scroll`. `sampleSwitch`
   (`src/app/switch-sample.ts`) is the switch sample both it and the page take;
-  `src/app/pivot-sample.ts` has the pivot of both;
+  `src/app/pivot-sample.ts` has the pivot of both, `chart-sample.ts` the chart and
+  `server-tree-sample.ts` the tree, whose rows come from `TreeServer` (`tree-server.ts`);
   `forgetSearchedTexts` (`src/app/forget-searched-texts.ts`) is what both do before the first word
   of a quick filter, or the grid would reuse the texts it folded for the last one (#294).
 - `budgets.json`: the bar and the budget of each measurement the driver checks; a `null` budget
