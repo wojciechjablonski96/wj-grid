@@ -18,6 +18,8 @@ async function open(rem = 60): Promise<void> {
   fixture = TestBed.createComponent(FullGrid);
   example = fixture.nativeElement as HTMLElement;
   example.style.width = `${rem}rem`;
+  // About as wide as the fonts of most systems, and the same on every one that runs this.
+  example.style.fontFamily = 'Arial, sans-serif';
   await settle();
 }
 
