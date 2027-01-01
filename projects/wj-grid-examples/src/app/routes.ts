@@ -4,6 +4,10 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   { path: 'overview', loadComponent: () => import('./overview/overview').then((m) => m.Overview) },
   {
+    path: 'full-grid',
+    loadComponent: () => import('./full-grid/full-grid').then((m) => m.FullGrid),
+  },
+  {
     path: 'first-grid',
     loadComponent: () => import('./first-grid/first-grid').then((m) => m.FirstGrid),
   },

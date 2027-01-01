@@ -111,7 +111,7 @@ Switches, all off at the start:
 | Move rows           | `moveRows` and the column of the handles, together     | in a pivot             |
 
 - Each switch is a native checkbox with `role="switch"`, and a disabled one has the native `disabled`. Under the bar one line of text is always there. It
-  names what is off and why, such as "Not in a pivot: filters in a row, months, moving rows", with one part for each reason. When nothing is off it says
+  names what is off and why, such as "Not in a pivot: Filters in a row, Months, Move rows", with one part for each reason. When nothing is off it says
   what to try, and that revenue is units × price. So the reason is text for everybody, and nothing moves when it changes.
 - A disabled switch keeps its value, and what it turns on is not shown meanwhile. It is back in a view that has it.
 - The switch of the chart follows when people open the chart from the menu of a cell or close it with Escape.
@@ -123,28 +123,28 @@ Switches, all off at the start:
 
 #### D5. Where things stand
 
-The example is 44 rem high, whatever is on, and `index.mdx` gives its frame the same (`height={44}`), as a frame cannot grow. From the top:
+The example is 46 rem high, whatever is on, and `index.mdx` gives its frame the same (`height={46}`), as a frame cannot grow. From the top:
 
 1. The views and the search, on one line that wraps.
 2. "Features": a `<details>` with the switches and the two buttons for files. It is open at first when the example is at least 48 rem wide, and closed below.
 3. The line of text of D4, and with cards the control for sorting.
 4. The grid, which takes what is left and never less than 16 rem, and the status bar.
-5. The chart, 14 rem high.
+5. The chart, 16 rem high: with less, its drawing, which is at least 8 rem, is cut.
 
 The side panel stands beside the grid when the example is at least 58 rem wide, and else under it, 14 rem high, with a scroll of its own. Cards show while the
 grid is narrower than 40 rem. The panel is 16 rem wide, so beside the grid it always leaves room for the table: opening it can never turn the
 table into cards, which would make the two layouts alternate (`rows/cards.mdx`).
 
 At first everything fits. When what is open leaves less than 16 rem, the grid keeps them and the example scrolls: on a phone with "Features" or the side panel open, and on a middle width with
-the chart or the panel. Nothing lies over the grid, so nothing is covered. The example keeps the room of its scroll bar (`scrollbar-gutter: stable`): a bar that came and went could take the grid under 40 rem and back. 44 rem is tried on a
+the chart or the panel. Nothing lies over the grid, so nothing is covered. The example keeps the room of its scroll bar (`scrollbar-gutter: stable`): a bar that came and went could take the grid under 40 rem and back. 46 rem is tried on a
 phone in the first PR, and changes if scrolling the page past it is a nuisance.
 
 The shared `example-bar` styles only its direct children, so each `fieldset` of controls is an `example-bar` of its own.
 
 #### D6. The limit of 80 lines has one exception, with its own limit
 
-`scripts/examples.test.mjs` keeps 80 lines for every example but `full-grid`, which has 320, counted in the same way: code, template and style, without the
-data. The columns are in `full-grid-columns.ts`. The limit exists because readers see the files on a page, and nobody sees these. A number is still there, so that
+`scripts/examples.test.mjs` keeps 80 lines for every example but `full-grid`, which has 550, counted in the same way: code, template and style, without the
+data. This design said 320 before the example was written: the columns alone take 130, the imports 40, and nothing of the other half could go without a feature. The columns are in `full-grid-columns.ts`. The limit exists because readers see the files on a page, and nobody sees these. A number is still there, so that
 it does not grow without a decision.
 
 ### The page
@@ -194,9 +194,9 @@ The text of `og:image:alt` becomes "The Angular data grid you can work without a
 
 | Picture                                  | Example        | Window, px | Before it is taken                                          |
 | :--------------------------------------- | :------------- | :--------- | :---------------------------------------------------------- |
-| `full-grid`, in place of `overview`      | `full-grid`    | 960 × 720  | two rows are selected                                       |
+| `full-grid`, in place of `overview`      | `full-grid`    | 960 × 752  | two rows are selected                                       |
 | `pivot`, new                             | `pivot`        | 640 wide   | nothing: its lists are in sight                             |
-| `chart`, new                             | `full-grid`    | 960 × 720  | the chart is on, the revenues of the first group are marked |
+| `chart`, new                             | `full-grid`    | 960 × 752  | the chart is on, the revenues of the first group are marked |
 | `filter`, `side-panel`, `cell-templates` | the same name  | as today   | the filter of today's picture; nothing for the others       |
 | `select-cells`                           | `select-cells` | as today   | the hours of a few people are marked                        |
 | `drag`, new, after #947                  | `move-rows`    | 640 wide   | a row is held over another place                            |
@@ -219,7 +219,7 @@ files of `overview` are deleted.
 - **The table on a phone too, with a choice between it and cards.** The issue asks that it works on a phone; a table of nine columns there is work, and cards are a feature to
   show.
 - **The panel of the pivot in sight, with its own switch, in place of the three views.** It starts with an empty pivot, and takes height that a phone does not have.
-- **`overview` grows into the full grid.** The keyboard guide needs a small one, and would show 320 lines of code.
+- **`overview` grows into the full grid.** The keyboard guide needs a small one, and would show 550 lines of code.
 - **A sum of all rows in a pinned row.** The totals of the groups show it already, and a pivot has its own.
 
 ## Risks
@@ -252,7 +252,7 @@ Specs are written first.
    - both files are saved, also from the pivot; a note is written; the chart closes with Escape and its switch follows;
    - at 50 rem the side panel opens under the grid, the table stays a table, and the panel closes again; at 60 rem it is beside;
    - "Features" is open at 48 rem and closed below; the grid is never lower than 16 rem; at first the totals of all six regions are in sight at 60 rem;
-   - at 40.5 rem, with the chart and the side panel on and a scroll bar that takes room, the layout stays the same;
+   - at 41.5 rem, with the side panel on and a scroll bar that takes room, the layout stays the same;
    - in every view and with every switch on, at 312 px and at 60 rem: axe light and dark, nothing wider than the page, and no warning or error in the console.
 2. `sales.spec.ts`: the same lines each time, unique ids, regions in order.
 3. `examples.spec.ts` runs on the new route as on all.
