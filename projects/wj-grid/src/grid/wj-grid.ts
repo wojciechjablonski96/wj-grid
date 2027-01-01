@@ -2822,6 +2822,7 @@ export class WjGrid<T = unknown> implements OnInit {
     afterRenderEffect(() => {
       // Runs again when the rows, the columns, the state or the layout change the DOM under the active cell.
       this.columnModel.resolved();
+      this.columnWindow.columns();
       this.rendered();
       this.rowModel.topRows();
       this.rowModel.bottomRows();

@@ -397,6 +397,78 @@ function headerOf(index: number): number {
   return headerCell(`C${index}`).getBoundingClientRect().left;
 }
 
+/*
+ * Angular moves the last cell of a row in the DOM when cells before it go and others come after it,
+ * and a moved element loses the focus.
+ */
+describe('WjGrid column window: the active cell comes back into the window', () => {
+  /** Column 30 has the focus and is the last rendered cell: the window is all before it. */
+  async function setUpBeforeActive(
+    configure?: (h: WideHost) => void,
+    move: () => Promise<void> = () => click(cell(5, 30)),
+  ): Promise<void> {
+    await setUp(configure);
+    await scrollToColumn(28);
+    await move();
+    await scrollToColumn(5);
+    expect(dataCells(5).at(-1)).toBe(30);
+    expect(dataCells(5)).not.toContain(29);
+  }
+
+  it('keeps the focus after one long scroll, and the arrows move on from it', async () => {
+    await setUpBeforeActive();
+
+    await scrollInline(20 * COLUMN_PX);
+
+    expect(grid.scrollLeft).toBe(25 * COLUMN_PX);
+    expect(dataCells(5)).toContain(31);
+    expect(active()).toBe(cell(5, 30));
+    await keyed('{ArrowRight}');
+    expect(active()).toBe(cell(5, 31));
+  });
+
+  it('keeps the focus through a scroll of one column at a time', async () => {
+    await setUpBeforeActive();
+
+    for (let column = 6; column <= 28; column++) {
+      await scrollInline(COLUMN_PX);
+      expect(active()).toBe(cell(5, 30));
+    }
+  });
+
+  it('keeps an open widget, its value and its focus', async () => {
+    let editor!: HTMLInputElement;
+    await setUpBeforeActive(
+      (h) => h.columns.set(columns((index) => (index === 30 ? { cell: h.editor() } : {}))),
+      async () => {
+        await click(cell(5, 30));
+        await keyed('{Enter}');
+        editor = editorOf(cell(5, 30));
+        expect(active()).toBe(editor);
+        await userEvent.keyboard('abc');
+        // Firefox scrolls to the caret a little after the key: not during the scroll that follows.
+        await settled();
+      },
+    );
+
+    await scrollInline(20 * COLUMN_PX);
+
+    expect(active()).toBe(editor);
+    expect(editor.value).toBe('abc');
+    expect(editor.tabIndex).toBe(0);
+  });
+
+  it('does not take the focus back from an element outside the grid', async () => {
+    await setUpBeforeActive();
+    active().blur();
+    await settled();
+
+    await scrollInline(20 * COLUMN_PX);
+
+    expect(active()).toBe(document.body);
+  });
+});
+
 describe('WjGrid column window: positions (D6)', () => {
   it('numbers each data cell by its column position, rising in DOM order', async () => {
     await setUp();
