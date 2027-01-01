@@ -152,6 +152,7 @@ the filters and the search of the user, which the server applies.
     shows the load on the button of the row instead; but a long content needs a place at its end anyway.
   - Rows open by `openRows`, `rowsOpenByDefault` or `openAllRows()` are asked for by the queue: those in view or less
     than one height below, one at a time, the topmost first. So a tree that is all open costs what fills the view.
+    Amended by #989: one at a time for the page shown, as in #785, D4.
   - **The difference:** in a grid as tall as its rows, where every row is in view, the queue would read the whole
     tree, a request for each folder. There it asks only for rows that the user opened, whose ids are kept until they
     are closed, for context rows, and for old contents. The others have a gap row with "Show more".

@@ -10,7 +10,7 @@ import type {
 import { loadOnce } from './load-once';
 import type { SentBlock } from './loaded-list';
 import type { PivotColumns } from './pivot-columns';
-import { hasList, knownCount } from './remote-answer';
+import { hasList, keyOf, knownCount } from './remote-answer';
 import type { ContentKey } from '../logic/content-key';
 
 /** What a list of a server has: rows, or groups. */
@@ -124,7 +124,7 @@ function sentGroup(
   around: readonly WjGridGroupStep[],
   columnId: string,
 ): SentGroup {
-  const steps = [...around, { columnId, key: key ?? null }];
+  const steps = [...around, { columnId, key: keyOf(key) }];
   const known = knownCount(count, 'loadGroups', 'count') ?? 0;
   return new SentGroup(steps, known, label ?? null, totals ?? {});
 }

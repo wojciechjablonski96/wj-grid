@@ -8,6 +8,11 @@ export function hasList(answer: unknown, name: string): boolean {
   return isPlainObject(answer) && Array.isArray(answer[name]);
 }
 
+/** A key as the ids have it: a database may send `2025` for `"2025"` (#889, D2). */
+export function keyOf(key: unknown): string | null {
+  return key === null || key === undefined ? null : String(key as string | number | boolean);
+}
+
 /** A count of the server when it is one; many servers say `null` for "not known". */
 export function knownCount(count: unknown, load: string, name: string): number | undefined {
   if (typeof count === 'number' && Number.isInteger(count) && count >= 0) {

@@ -44,16 +44,24 @@ export interface ContentQueueInputs {
 
 /**
  * Asks a server for the contents in view that are open and not all here, or old (#785, D4, D8), one
- * request at a time, the topmost first.
+ * request at a time for the page shown (#989), the topmost first.
  */
 export class ContentQueue {
-  /** The content asked for last. */
-  private readonly asked = signal<ContentKey | null>(null);
+  /** What this queue asked for last, with what was still on its way then; it may have come since. */
+  private readonly asked = signal<ReadonlySet<ContentKey>>(new Set());
 
-  /** A request of this queue is on its way. */
+  /** What this queue asked for and has not come yet, also for the pages that the user left. */
+  private readonly onTheirWay = computed(() => {
+    const pending = this.inputs.port()?.pending();
+    return [...this.asked()].filter((key) => pending?.get(key) === 'loading');
+  });
+
+  /** A request of this queue is on its way, for a content of the page shown (#989). */
   readonly isBusy = computed(() => {
-    const key = this.asked();
-    return key !== null && this.inputs.port()?.pending().get(key) === 'loading';
+    const onTheirWay = this.onTheirWay();
+    return (
+      onTheirWay.length > 0 && this.inputs.toRead().some(({ key }) => onTheirWay.includes(key))
+    );
   });
 
   /** A request failed and none came through since: a server that is down is asked once only. */
@@ -109,7 +117,7 @@ export class ContentQueue {
   }
 
   private ask(key: ContentKey): void {
-    this.asked.set(key);
+    this.asked.set(new Set([...this.onTheirWay(), key]));
     this.inputs.port()?.ask(key);
   }
 }

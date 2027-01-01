@@ -1,4 +1,5 @@
 import type { RemoteView } from '../contracts/remote-port';
+import type { SentGroup } from '../logic/place-in-groups';
 import type {
   WjGridGroupsPage,
   WjGridGroupsRequest,
@@ -94,6 +95,12 @@ describe('RemoteReader', () => {
         totals: {},
       }),
     ]);
+  });
+
+  it('takes a key that is not a text as the text of it (#989)', async () => {
+    const { blocks } = await read(ITALY, { groups: [{ key: 2025, count: 1 }, { key: false }] });
+    const keys = blocks[0].entries.map((entry) => (entry as SentGroup).steps[1].key);
+    expect(keys).toEqual(['2025', 'false']);
   });
 
   it('warns of a count that is none, and takes it as not known', async () => {

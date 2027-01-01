@@ -1,6 +1,7 @@
 import { groupPath } from '../logic/group-rows';
 import type { WjGridGroupStep } from '../model/wj-grid-remote';
 import type { WjGridPivotCell, WjGridPivotGroup } from '../model/wj-grid-remote-pivot';
+import { keyOf } from './remote-answer';
 
 /** The path of the totals that are of no column field. */
 export const NO_PATH = groupPath([]);
@@ -10,11 +11,6 @@ export interface PlacedCell {
   readonly steps: readonly WjGridGroupStep[];
   readonly label: string | null;
   readonly totals: readonly unknown[];
-}
-
-/** A key as the ids have it: a database may send `2025` for `"2025"` (#889, D2). */
-export function keyOf(key: unknown): string | null {
-  return key === null || key === undefined ? null : String(key as string | number | boolean);
 }
 
 /** Whether a group came with its cells, which are none when all are blank. */
