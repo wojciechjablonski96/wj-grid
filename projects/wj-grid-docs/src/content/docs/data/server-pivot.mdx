@@ -39,6 +39,7 @@ readonly orders = wjGridRemotePivot({
 
 - `groupBy`, `pivot`, `groupable`, `aggregate` and the panel are as for a [pivot of rows in the page](../../rows/pivot/).
 - `loadPivot` is asked while the pivot is on. With the switch off, `load` and [`loadGroups`](../../data/server-groups/) are.
+- Have the panel and the columns on the page from the start, the panel [hidden](../../rows/pivot/) if you don't show it. With a panel that comes later, the grid asks your server twice: first for groups, then for the pivot.
 
 ## What the server is asked
 

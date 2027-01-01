@@ -28,7 +28,7 @@ description: What wj-grid does, what it needs, and what has been checked.
 ## What has been checked
 
 - With the keyboard, in light and dark, at 200 % text and from 360 px wide, in Chromium.
-- In Firefox, and in WebKit, the engine of Safari: the tests on every change, but those of forced colours, and the examples once, with scripts.
+- In Firefox, and in WebKit, the engine of Safari: the tests on every change, but [the few that only Chromium can run](../../accessibility/checks/#on-every-change), and the examples once, with scripts.
 - With axe, for the rules of WCAG 2.2 A and AA that a program can check.
 - Not yet: Safari itself, a real phone, and a pass with screen readers. [What is checked](../../accessibility/checks/) says more.
 

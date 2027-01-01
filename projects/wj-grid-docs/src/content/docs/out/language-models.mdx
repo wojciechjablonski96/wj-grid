@@ -76,13 +76,26 @@ If something changed, put a button beside them that goes back: keep the state fr
 
 ## Options
 
-- `values` names the values of a column, so that the model picks from them: `{ category: [{ key: 'Light', label: 'Lights' }] }`. The key is what `valueKey` of the column gives, or its value as text. Keep the lists short: services limit the size of a schema.
+- `values` names the values of a column, so that the model picks from them: `{ category: [{ key: 'Light', label: 'Lights' }] }`. The key is what `valueKey` of the column gives, or its value as text. Keep the lists short: [services limit the size of a schema](#how-large-a-schema-can-be).
 - `hints` says what the header does not: `{ discount: 'A fraction: 0.25 is 25 %' }`. Give one where a number is shown in another form than it is stored.
 - `without` names columns that the model must not know.
 - `parts` limits what can change, as `['sort', 'filters']` for a server that does not group.
 - `maxSortKeys` is for a server that sorts by few columns.
 
 When your columns change, call `wjGridStateSchema` again, in a `computed`.
+
+## How large a schema can be
+
+The schema of the grid has 29 properties, 3 more for each column in `values`, and 4 levels. Each value you name makes it longer. This is what the documentation of four services said on 1 January 2027:
+
+| Service | Properties | Levels | Values in lists |
+| :-- | :-- | :-- | :-- |
+| [OpenAI](https://developers.openai.com/api/docs/guides/structured-outputs) | 5,000 | 10 | 1,000 in all, and the ids of the columns count too. The names and the values together have up to 120,000 characters, and the values of a list with more than 250 up to 15,000 |
+| [Azure OpenAI](https://learn.microsoft.com/en-us/azure/ai-services/openai/how-to/structured-outputs) | 100, so up to 23 columns in `values` | 5 | no number given |
+| [Claude](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/schema-rules) | no number given | no number given | no number given. A schema that is too complex is refused |
+| [Gemini](https://aistudio.google.com/docs/structured-output) | no number given | no number given | no number given. A very large schema may be refused: make long lists shorter |
+
+[Claude 5.5 and earlier](https://platform.claude.com/docs/en/build-with-claude/structured-outputs/earlier-models) also take at most 16 parameters with a union of types. The schema of the grid has 6.
 
 ## What leaves the browser
 

@@ -211,9 +211,9 @@ value.
   the app restored any text, or a paste made a circle. Then:
   - Its result is a blank, and `format` is not asked for it: it could write "€0.00". There is no text such as `#REF!`
     among the numbers, as in #886.
-  - The cell has the sign of #280 and its message, "Cannot be calculated: there is no row “R-12”". The problem of the
-    formula comes before a `cellError` of the app. So the pointer, the keyboard and a screen reader reach it in the
-    way they know, and it is announced when a change of the user causes it.
+  - The cell has the sign of #280 and its message, "Cannot be calculated: there is no row “R-12”; texts are joined
+    with &". The problem of the formula comes before a `cellError` of the app. So the pointer, the keyboard and a
+    screen reader reach it in the way they know, and it is announced when a change of the user causes it.
   - **What reads a wrong cell does not go on as if it were empty.** A total without one of its values looks right and
     is not.
 

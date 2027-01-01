@@ -7,7 +7,7 @@ The aim is WCAG 2.2, levels A and AA. This page says what stands behind that, an
 
 ## On every change
 
-- The keys of each feature are pressed in real browsers: Chromium, Firefox, and WebKit, the engine of Safari. Only the tests of forced colours run in Chromium alone.
+- The keys of each feature are pressed in real browsers: Chromium, Firefox, and WebKit, the engine of Safari. A few tests run in Chromium alone, as only there a test can do what they need: those of forced colours, those that hold a button of the mouse down, and those that drag in the list of columns with the mouse and the finger of the browser.
 - axe looks for what breaks the rules of WCAG 2.2 A and AA, as far as a program can tell. It looks at a table, groups, a tree, details, cards, the menu, the filters, the list of columns, an editor with an error, and an empty, a loading and a failed grid. Each is checked left to right in light and right to left in dark.
 - axe looks at every example of this site too.
 
