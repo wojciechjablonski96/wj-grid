@@ -29,6 +29,8 @@ machine use a `git worktree` ([`docs/development.md`](../../docs/development.md#
   load it.
 - Dependabot opens a pull request only for a vulnerability in a tool. One that raises `@angular/build` or
   `@angular/cli` to 22 is closed, and an override takes its place.
+- `scripts/angular-21.test.mjs` (`npm run test:scripts`) fails when one of the three tools is not of the major version
+  of the framework (#966).
 
 ## Changing it
 
