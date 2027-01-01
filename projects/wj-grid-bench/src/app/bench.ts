@@ -655,7 +655,7 @@ export class Bench {
   /**
    * The tree of a server (#885) with 10,000 rows here in 200 contents, whatever "Rows" says, from the
    * arrival of one more block to the settled end point. Target: that of a tree, under 300 ms
-   * (docs/designs/wj-grid-885-server-tree.md).
+   * (docs/designs/wj-grid-271-performance-benchmark.md).
    */
   private async measureServerTree(): Promise<string> {
     await this.showData();

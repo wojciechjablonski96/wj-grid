@@ -255,6 +255,14 @@ describe('Bench', () => {
     expect(page.querySelectorAll('.pinned-rows.bottom .pinned-row').length).toBe(1);
   });
 
+  it('measures a chart with pinned rows too', async () => {
+    await measure('Measure column geometry', 'alignment');
+    await check('With pinned rows');
+    expect(await measure('Measure a chart', 'chart')).toMatch(
+      /every row of three columns [\d.]+ ms$/,
+    );
+  });
+
   it('makes every fifth row 4.5 rem tall', async () => {
     await measure('Measure column geometry', 'alignment');
     const tall = (): number => rows().filter((row) => row.offsetHeight >= 72).length;
@@ -526,9 +534,16 @@ describe('Bench window API: a chart (#891) and the tree of a server (#885)', () 
   it('times a chart of every row, the same each time, and leaves the rows without', async () => {
     await api().load(200, 8, 'fixed');
     const before = firstTexts();
-    const drawings = (): number => page.querySelectorAll('wj-grid-chart svg.drawing').length;
+    const chartText = (): string | null | undefined =>
+      page.querySelector('wj-grid-chart:has(svg.drawing)')?.textContent;
     for (let sample = 0; sample < 2; sample++) {
-      expect(await seenDuring(drawings, () => api().chart())).toEqual([0, 0, 1, 0]);
+      const seen = await seenDuring(chartText, () => api().chart());
+      expect(seen).toEqual([
+        undefined,
+        undefined,
+        expect.stringMatching(/The first \d+ of 200 are shown\./),
+        undefined,
+      ]);
     }
     expect(firstTexts()).toEqual(before);
     expect(page.querySelector('wj-grid-chart')).toBeNull();
@@ -543,12 +558,13 @@ describe('Bench window API: a chart (#891) and the tree of a server (#885)', () 
   it('times one more block of a server tree, and leaves the rows without', async () => {
     await api().load(200, 8, 'fixed');
     const before = firstTexts();
-    const firstFolder = (): number =>
-      Number(page.querySelector('[role=row][aria-level="2"]')?.getAttribute('aria-rowindex'));
+    const firstChild = (): string | undefined =>
+      page.querySelector('[role=row][aria-level="2"]')?.textContent?.trim();
     for (let sample = 0; sample < 2; sample++) {
-      const seen = await seenDuring(firstFolder, () => api().serverTree());
-      // The block comes under the first row: until then the second folder has the first ones.
-      expect(seen.at(-2)).toBe(3);
+      const seen = await seenDuring(firstChild, () => api().serverTree());
+      // The first folder is open: a row says that its rows are asked for, until the block comes.
+      expect(seen.at(-3)).toBe('Loading more rows');
+      expect(seen.at(-2)).toMatch(/^[a-z]+ \d+/);
     }
     expect(page.querySelector('[role=treegrid]')).toBeNull();
     expect(firstTexts()).toEqual(before);

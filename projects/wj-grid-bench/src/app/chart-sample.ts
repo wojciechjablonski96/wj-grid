@@ -8,6 +8,7 @@ const CHART_COLUMNS: readonly string[] = ['c0', 'c1', 'c5'];
 
 /** What a chart is made of on the bench page. */
 export interface ChartTarget {
+  readonly rows: WritableSignal<readonly MeasureRow[]>;
   readonly columns: WritableSignal<readonly WjGridColumn<MeasureRow>[]>;
   /** Whether cells can be marked. */
   readonly marksCells: WritableSignal<boolean>;
@@ -24,12 +25,15 @@ function chartColumns(columns: readonly WjGridColumn<MeasureRow>[]): WjGridColum
     .map((column) => ({ ...column, hideBelow: undefined }));
 }
 
-/** Marks every cell of the grid, as a user does with Ctrl+A. */
+/** Marks every cell of the grid, as a user does with Ctrl+A in a cell that is not of a pinned row. */
 function markEveryCell(grid: HTMLElement): void {
-  const cell = grid.querySelector<HTMLElement>('[data-wj-grid-cell][data-row="1"]');
-  cell?.focus();
+  const cell = grid.querySelector<HTMLElement>('.sizer [data-wj-grid-cell]');
+  if (!cell) {
+    throw new Error('wjGridBench: no cell to mark');
+  }
+  cell.focus();
   const init = { key: 'a', ctrlKey: true, bubbles: true, cancelable: true };
-  cell?.dispatchEvent(new KeyboardEvent('keydown', init));
+  cell.dispatchEvent(new KeyboardEvent('keydown', init));
 }
 
 /** Whether a chart is drawn. */
@@ -47,7 +51,10 @@ export async function sampleChart(
   injector: Injector,
 ): Promise<number> {
   const columns = target.columns();
+  const rows = target.rows();
   await measure.timeToRender(() => {
+    // Another array, or the grid would have the rows by their keys from the last sample.
+    target.rows.set([...rows]);
     target.columns.set(chartColumns(columns));
     target.marksCells.set(true);
     target.hasChart.set(true);
@@ -67,6 +74,7 @@ export async function sampleChart(
       target.hasChart.set(false);
       target.marksCells.set(false);
       target.columns.set(columns);
+      target.rows.set(rows);
     }, injector);
   }
 }
