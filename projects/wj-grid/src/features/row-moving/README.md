@@ -53,6 +53,7 @@ pointer, and tells `RowMoving` the place. The held row follows the pointer, and 
   where a row is seen, so no row jumps back and forth.
 - Only the held row is lifted. Others that go along stay dimmed among the rest, and the label has their number.
 - The template binds `translate` of the rows that make room and never of the held one, where `RowLift` writes it.
+- In the grid that gets the rows of another nothing makes room: its line glides from place to place, by CSS alone.
 - The held row is looked up by its key at each write: a scroll or a render can draw it again.
 - Release, Escape and a lost pointer let the rows glide; what takes over a drag, rows that can no longer move and the
   end of the grid put everything down at once. Nothing glides with reduced motion or in forced colours.

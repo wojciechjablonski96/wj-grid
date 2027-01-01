@@ -983,6 +983,7 @@
             #rowLine
             aria-hidden="true"
             class="row-line"
+            [class.gliding]="line.kind === 'line' && rowMoving.line() === null"
             [class.inside]="line.kind === 'outline'"
             [class.slot]="line.kind === 'slot'"
             [style.--wj-grid-row-cover-internal.rem]="
@@ -993,7 +994,7 @@
             [style.--wj-grid-row-depth-internal]="line.level - 1"
             [style.--wj-grid-line-start-internal.rem]="labelStart()"
             [style.height.rem]="line.height"
-            [style.top.rem]="line.top"
+            [style.translate]="`0 ${line.top}rem`"
           ></div>
         }
         @for (entry of rendered(); track itemKey(entry.row)) {
