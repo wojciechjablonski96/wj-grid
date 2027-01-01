@@ -1229,7 +1229,6 @@ export class WjGrid<T = unknown> implements OnInit {
   protected readonly rowNumbers = new RowNumbers<T>({
     rowModel: this.rowModel,
     rowKey: (row) => this.rowKey(row),
-    remote: this.remotePort,
     sheet: this.formulas,
     intl: this.intl,
   });
