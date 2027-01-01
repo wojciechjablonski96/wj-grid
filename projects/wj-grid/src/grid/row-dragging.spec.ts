@@ -25,6 +25,7 @@ import {
   useGrid,
 } from './testing/grid-dom';
 import { MOUSE, middle, mouseDown, moveTo, release } from './testing/mouse';
+import { finishGlides } from './testing/transitions';
 
 /* Rows dragged by their handle (#289, D8), on a real grid. */
 
@@ -112,6 +113,7 @@ function pointOn(at: HTMLElement, half: 'upper' | 'lower'): { clientX: number; c
 }
 
 async function drag(from: HTMLElement, to: HTMLElement, half: 'upper' | 'lower'): Promise<void> {
+  finishGlides();
   mouseDown(from);
   await moveTo(pointOn(to, half));
 }

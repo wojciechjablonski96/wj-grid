@@ -1,7 +1,10 @@
-import type { PointedRow, RowDragPort } from '../../core/contracts/row-drag-port';
+import { signal } from '@angular/core';
+import type { PointedRow, RowDragPort, ViewportPoint } from '../../core/contracts/row-drag-port';
 import { isOnRowHandle } from '../../core/logic/grid-widgets';
 import type { ExchangeGrid } from '../../core/services/row-exchanges';
 import { PointerDrag } from '../../core/services/pointer-drag';
+import { RowGlide } from './row-glide';
+import { RowLift } from './row-lift';
 
 /** The row the pointer is on, and how far to the side it is from the press, in rem. */
 interface DraggedTo extends PointedRow {
@@ -29,7 +32,26 @@ export class RowDrag extends PointerDrag<DragTarget, RowDragPort> {
     readonly row: number;
     readonly key: unknown;
     readonly x: number;
+    /** How far below the top of the row, in px. */
+    readonly grab: number;
   } | null = null;
+
+  private readonly pointer = signal<ViewportPoint>(
+    { x: 0, y: 0 },
+    { equal: (a, b) => a.x === b.x && a.y === b.y },
+  );
+
+  /** Where the pointer of a drag is; a frame in which it stands still changes nothing. */
+  readonly point = this.pointer.asReadonly();
+
+  private readonly lift: RowLift;
+  private readonly glide: RowGlide;
+
+  constructor(port: RowDragPort) {
+    super(port);
+    this.lift = new RowLift(port);
+    this.glide = new RowGlide(port, this.lift);
+  }
 
   /** A press that may become a drag. */
   onPointerDown(event: PointerEvent, cell: HTMLElement | null): void {
@@ -40,7 +62,8 @@ export class RowDrag extends PointerDrag<DragTarget, RowDragPort> {
     const isPress = cell !== null && isOnRowHandle(event.target) && this.isMainPress(event);
     const row = isPress ? this.port.moving.dataRowOf(cell) : null;
     if (row !== null && this.port.moving.canDrag(row)) {
-      this.pressed = { row, key: this.port.keyAt(row), x: event.clientX };
+      const key = this.port.keyAt(row);
+      this.pressed = { row, key, x: event.clientX, grab: event.clientY - this.topOf(key) };
       this.watch(event);
     }
   }
@@ -49,8 +72,25 @@ export class RowDrag extends PointerDrag<DragTarget, RowDragPort> {
   override end(): void {
     if (this.dragging()) {
       this.stop();
+      this.glide.cancel();
       this.port.moving.drop();
     }
+  }
+
+  override destroy(): void {
+    super.destroy();
+    this.glide.cancel();
+  }
+
+  /** After a render, which can draw the held row again or give it another place. */
+  showLifted(): void {
+    this.lift.refresh();
+  }
+
+  /** The viewport y of a row. */
+  private topOf(key: unknown): number {
+    const { drawnRows, rootFontSize } = this.port;
+    return (drawnRows.dataTop() ?? 0) + (drawnRows.placeOf(key)?.top ?? 0) * rootFontSize();
   }
 
   protected isValid(): boolean {
@@ -95,11 +135,15 @@ export class RowDrag extends PointerDrag<DragTarget, RowDragPort> {
   }
 
   protected begin(): void {
+    // The rows of the drag before are at their places: this one starts from there.
+    this.glide.cancel();
     this.port.moving.takeUp(this.pressed!.row);
   }
 
   /** The open detail of a row counts as after it. */
-  protected follow(target: DragTarget): void {
+  protected follow(target: DragTarget, { x, y }: ViewportPoint): void {
+    this.pointer.set({ x, y });
+    this.showHeld(target !== OUTSIDE && !('grid' in target));
     if (target === OUTSIDE) {
       this.port.moving.leaveGrids();
       return;
@@ -112,11 +156,26 @@ export class RowDrag extends PointerDrag<DragTarget, RowDragPort> {
     this.port.moving.placeOn({ row, part: offset / this.port.heightOf(row), aside });
   }
 
+  /** Under the pointer in this grid; elsewhere it is at its place (#947, D6). */
+  private showHeld(isInGrid: boolean): void {
+    const { key, grab } = this.pressed!;
+    if (!this.port.moving.isHeld()) {
+      return;
+    }
+    if (isInGrid) {
+      this.glide.stop();
+      this.lift.place({ key, grab, y: this.pointer().y });
+    } else if (this.lift.isUp()) {
+      this.glide.sendHome(key);
+    }
+  }
+
   protected finish(how: 'commit' | 'cancel'): void {
-    this.port.moving.letGo(how);
+    this.glide.settle(this.pressed!.key, () => this.port.moving.letGo(how));
   }
 
   protected abandon(): void {
     // `RowMoving` gave the rows up itself, and said so.
+    this.glide.cancel();
   }
 }

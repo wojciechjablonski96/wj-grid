@@ -107,7 +107,7 @@ export class PointerCells<T> implements PointerCellCommands, PointerRowCommands 
     return isToLeft === this.port.isRtl() ? 'end' : 'start';
   }
 
-  private scrollingBox(): ScrollingBox {
+  scrollingBox(): ScrollingBox {
     const { host } = this.port;
     const rem = this.port.rootFontSize();
     const pins = this.port.columnModel.pinLayout();

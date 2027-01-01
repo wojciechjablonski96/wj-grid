@@ -9,3 +9,12 @@ export function finishTransitions(): void {
     }
   }
 }
+
+/** Takes the glides after a drag to their end (#947), so a row is seen where it is. */
+export function finishGlides(): void {
+  for (const animation of document.getAnimations()) {
+    if (!(animation instanceof CSSTransition || animation instanceof CSSAnimation)) {
+      animation.finish();
+    }
+  }
+}

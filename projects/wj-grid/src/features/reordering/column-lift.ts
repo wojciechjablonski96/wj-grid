@@ -1,5 +1,6 @@
 import type { ColumnDragPort } from '../../core/contracts/column-drag-port';
-import { LIFTED, cellsOfUnit } from './column-cells';
+import { LiftedElements } from '../../core/logic/lifted';
+import { cellsOfUnit } from './column-cells';
 import type { StartedDrag } from './column-press';
 
 /** What the lift reads of a drag: its unit and the pressed header row. */
@@ -10,7 +11,7 @@ export type LiftedUnit = Pick<StartedDrag, 'unitIds' | 'row'>;
  * so their values, colours and controls are there without a copy of them.
  */
 export class ColumnLift<T> {
-  private cells: ReadonlySet<HTMLElement> = new Set();
+  private readonly lifted = new LiftedElements();
 
   constructor(
     private readonly port: Pick<
@@ -29,22 +30,12 @@ export class ColumnLift<T> {
       return;
     }
     const cells = new Set(cellsOfUnit(this.port, unit.unitIds, unit.row));
-    this.cells.forEach((cell) => {
-      if (!cells.has(cell)) {
-        putDown(cell);
-      }
-    });
-    cells.forEach((cell) => {
-      cell.classList.add(LIFTED);
-      cell.style.translate = `${left - home}px`;
-    });
-    this.cells = cells;
+    this.lifted.moveTo(cells, `${left - home}px`);
   }
 
   /** Every cell is at its place at once. */
   putDown(): void {
-    this.cells.forEach(putDown);
-    this.cells = new Set();
+    this.lifted.putDown();
   }
 
   /** The viewport x of the left edge of the unit as it is seen; null when it is not shown. */
@@ -65,11 +56,6 @@ export class ColumnLift<T> {
   private headersOf({ unitIds }: LiftedUnit): HTMLElement[] {
     return Array.from(unitIds, (id) => this.port.headerCellOf(id)).filter((cell) => cell !== null);
   }
-}
-
-function putDown(cell: HTMLElement): void {
-  cell.classList.remove(LIFTED);
-  cell.style.translate = '';
 }
 
 function leftmost(lefts: readonly number[]): number | null {
