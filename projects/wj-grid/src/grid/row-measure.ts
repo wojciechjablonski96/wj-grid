@@ -121,10 +121,14 @@ export class RowMeasure implements RowRegistry {
     return this.rows.get(element) ?? this.detailRows.get(element);
   }
 
+  /** The drawn rows, or their open details, with their keys. */
+  drawn(part: 'row' | 'detail'): ReadonlyMap<Element, unknown> {
+    return part === 'row' ? this.rows : this.detailRows;
+  }
+
   /** The drawn row with a key, or its open detail. */
   elementOf(key: unknown, part: 'row' | 'detail'): Element | null {
-    const drawn = part === 'row' ? this.rows : this.detailRows;
-    return [...drawn].find(([, other]) => other === key)?.[0] ?? null;
+    return [...this.drawn(part)].find(([, other]) => other === key)?.[0] ?? null;
   }
 
   private drawnElements(): Element[] {

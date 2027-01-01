@@ -4,7 +4,8 @@
 
 Rows the user moves (#289, design in `docs/designs/wj-grid-289-row-dragging.md`): `RowMoving` holds what moves and
 where it would go, and runs the move mode, for keys and for two taps; `RowDrag` drags rows by their handle with any
-pointer, and tells `RowMoving` the place. The places are listed in
+pointer, and tells `RowMoving` the place. The held row follows the pointer, and the others make room
+(#947, design in `docs/designs/wj-grid-947-lifted-drag.md`). The places are listed in
 `core/logic/row-places.ts`, and those of a tree in `core/logic/tree-places.ts`.
 
 ## Interface
@@ -18,7 +19,13 @@ pointer, and tells `RowMoving` the place. The places are listed in
   the groups they may go to with the values that takes (`core/logic/group-moves.ts`).
 - `MovableTree` (`movable-tree.ts`): the same for a tree, where rows go with all that is under them. Both are a
   `MoveScope` (`move-scope.ts`), the only thing `RowMoving` knows of groups and trees.
-- `canMove`, `isOn`, `isMoving`, `line`: what the template draws.
+- `canMove`, `isOn`, `isMoving`, `line`, `shiftOf`, `dragLabel`: what the template draws. `line` is a line between two
+  rows, an outline around one, or the slot a dragged row goes to; `shiftOf` is the room a row makes
+  (`roomFor`, `../../core/logic/row-room.ts`).
+- `RowLift` (`row-lift.ts`): draws the held row and its open detail under the pointer, by the CSS property `translate`
+  and the class `wj-grid-lifted` (`LiftedElements`, `../../core/logic/lifted.ts`).
+- `RowGlide` (`row-glide.ts`): at the end of a drag the rows glide to their places.
+- `WjGridDragLabel` (`wj-grid-drag-label.ts`): what is held, next to the pointer.
 - `noteRows()`: after the rows changed; `forgetAsked()`: at the next key or press; `dropStale()`: in an effect.
 - `RowExchange` (`row-exchange.ts`): the grid as the others of its group see it (`ExchangeGrid`), and what `RowMoving`
   calls to give them rows (`RowGiveCommands`). The grids and the rows dragged between two are in
@@ -42,13 +49,25 @@ pointer, and tells `RowMoving` the place. The places are listed in
 - The handle is no widget of its cell: a press on it leaves the focus on the cell.
 - `isOffered` comes from the grid's inputs alone: the columns depend on it.
 
+- The order, the offsets and the DOM stay as they are during a drag. The place is found from the offsets, never from
+  where a row is seen, so no row jumps back and forth.
+- Only the held row is lifted. Others that go along stay dimmed among the rest, and the label has their number.
+- The template binds `translate` of the rows that make room and never of the held one, where `RowLift` writes it.
+- The held row is looked up by its key at each write: a scroll or a render can draw it again.
+- Release, Escape and a lost pointer let the rows glide; what takes over a drag, rows that can no longer move and the
+  end of the grid put everything down at once. Nothing glides with reduced motion or in forced colours.
+
 ## Side Effects
 
+- The class `wj-grid-lifted` and `style.translate` on the held row and its detail, during a drag.
+- `element.animate` on the rows that glide (`Glides`, `../../core/logic/glide.ts`).
 - Moves the focus to the handle's cell, announces, and emits.
 
 ## Verification
 
 - `../../grid/row-moving.spec.ts`, `../../grid/row-dragging.spec.ts`, `../../grid/row-group-moves.spec.ts`,
+  `../../grid/row-lift.spec.ts` (what a drag shows), `../../grid/row-glide.spec.ts` (how it ends),
+  `wj-grid-drag-label.spec.ts`, `../../core/logic/row-room.spec.ts`,
   `../../grid/row-tree-moves.spec.ts`, `../../grid/row-exchange.spec.ts`,
   `../../grid/row-exchange-shadow-roots.spec.ts`,
   `../../core/logic/row-places.spec.ts`, `../../core/logic/tree-places.spec.ts`, `../../core/model/wj-grid-rows-move.spec.ts`

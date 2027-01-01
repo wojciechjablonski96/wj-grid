@@ -11,11 +11,12 @@ import { clamp } from '../../core/logic/clamp';
 import { isInWidget, isOnRowHandle } from '../../core/logic/grid-widgets';
 import { hasAnyModifier } from '../../core/logic/key-modifiers';
 import { type RowPlace, type RowPlaces, placeBeside } from '../../core/logic/row-places';
+import { type RowRoom, roomFor } from '../../core/logic/row-room';
 import { placeOf, rowOf } from '../../core/logic/row-sections';
 import { MovableRows } from './movable-rows';
 import { MovableTree } from './movable-tree';
 import { type HeldRows, type MoveScope, rowsWith } from './move-scope';
-import { lineAt } from './row-line';
+import { type RowLine, lineAt } from './row-line';
 
 const MOVE_ROW = 'move-row';
 
@@ -96,11 +97,41 @@ export class RowMoving<T>
     return options === null ? -1 : indexOfPlace(options, this.place());
   });
 
+  /** The pointer of a drag is not on this grid. */
+  private readonly isElsewhere = computed(() => this.isOutside() || this.port.exchange.isAway());
+
+  /** The room the others make for a dragged row; `null` without one over this grid (#947, D5). */
+  private readonly room = computed<RowRoom | null>(() => {
+    const move = this.isDragged() && !this.isElsewhere() ? this.move() : null;
+    const keys = this.port.keys();
+    const held = move ? keys.indexOf(move.held) : -1;
+    if (held < 0) {
+      return null;
+    }
+    const place = this.index() === this.options()?.start ? null : this.chosen();
+    return roomFor({
+      held,
+      place: place && { kind: place.kind, row: keys.indexOf(place.key) },
+      offsetOf: (index) => this.port.offsetOf(index),
+      extentOf: (index) => this.port.extentOf(index),
+      goesAlong: (index) => this.isMoving(keys[index]),
+    });
+  });
+
   /** Where the line is drawn, in rem from the first row; `null` without one in this grid. */
-  readonly line = computed(() => {
-    const isElsewhere = this.isOutside() || this.port.exchange.isAway();
-    const place = isElsewhere ? null : this.chosen();
-    return place && lineAt(place, this.port);
+  readonly line = computed<RowLine | null>(() => {
+    const place = this.isElsewhere() ? null : this.chosen();
+    const slot = this.room()?.slot;
+    return slot
+      ? { kind: 'slot', ...slot, level: place?.level ?? 0 }
+      : place && lineAt(place, this.port);
+  });
+
+  /** What a drag holds, when the held row under the pointer does not say it (#947, D9). */
+  readonly dragLabel = computed<string | null>(() => {
+    const move = this.isDragged() ? this.move() : null;
+    const isOneSeen = move?.moved.size === 1 && move.moved.has(move.held) && !this.isElsewhere();
+    return isOneSeen ? null : (move?.name ?? null);
   });
 
   /** What moves is gone, or cannot move any more. */
@@ -157,6 +188,12 @@ export class RowMoving<T>
   /** Whether a row is one of those that move, or under one. */
   isMoving(key: unknown): boolean {
     return this.goes()?.(key) ?? false;
+  }
+
+  /** How a row makes room for a dragged one, as a CSS `translate`; `null` at its place. */
+  shiftOf(index: number): string | null {
+    const room = this.room();
+    return room && index >= room.first && index < room.end ? `0 ${room.shift}rem` : null;
   }
 
   /** In move mode every key; else Enter on the cell of a handle. */

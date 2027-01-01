@@ -974,6 +974,7 @@
         [class.variable-rows]="rowLayout.mode() !== 'fixed'"
         [class.content-rows]="rowLayout.mode() === 'content'"
         [class.striped]="striped()"
+        [class.goes-inside]="rowMoving.line()?.kind === 'outline'"
         [style.height.rem]="bodyHeight()"
         [style.padding-top.rem]="bodyPadding()"
       >
@@ -982,7 +983,8 @@
             #rowLine
             aria-hidden="true"
             class="row-line"
-            [class.inside]="line.height !== null"
+            [class.inside]="line.kind === 'outline'"
+            [class.slot]="line.kind === 'slot'"
             [style.--wj-grid-row-cover-internal.rem]="
               stuckGroups.coverOf(rowModel.rowGroups.shownColumnIds().length)
             "
@@ -1016,6 +1018,7 @@
             "
             [class.detached]="entry.detached"
             [style.transform]="entry.transform"
+            [style.translate]="rowMoving.shiftOf(entry.index)"
             [style.height.rem]="entry.height"
             [style.min-height.rem]="entry.minHeight"
             [wjMeasuredRow]="rowMeasure"
@@ -1068,6 +1071,7 @@
                   place && stuckGroups.coverOf(place.level - 1)
                 "
                 [style.transform]="entry.detailTransform"
+                [style.translate]="rowMoving.shiftOf(entry.index)"
                 [wjMeasuredRow]="rowMeasure.details"
                 [wjMeasuredRowKey]="itemKey(entry.row)"
               >
@@ -1208,6 +1212,9 @@
 }
 @if (drag.isDragging()) {
   <wj-grid-dragged-column [picture]="drag.picture" />
+}
+@if (rowMoving.dragLabel(); as text) {
+  <wj-grid-drag-label [text]="text" [point]="rowDrag.point" />
 }
 <!-- Sorts and resizes made from the header; there from the first render, as live
      regions must be. -->

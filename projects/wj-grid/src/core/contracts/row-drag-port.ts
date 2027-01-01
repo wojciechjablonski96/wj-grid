@@ -19,6 +19,24 @@ export interface PointerRowCommands {
   scrollAtTopOrBottom(y: number, elapsedMs: number): void;
 }
 
+/** Where the data rows are drawn, for one that follows the pointer (#947, D6). */
+export interface DrawnRows {
+  /** The top and the bottom of the box in the viewport the rows show in, in px. */
+  bounds(): { readonly top: number; readonly bottom: number };
+  /** The viewport y the data rows start at, in px. */
+  dataTop(): number | null;
+  /** The place of a row below that, with its open detail, in rem; `null` when it is not shown. */
+  placeOf(key: unknown): { readonly top: number; readonly height: number } | null;
+  /** The rows on the page, or their open details, with their keys. */
+  drawn(part: 'row' | 'detail'): ReadonlyMap<Element, unknown>;
+}
+
+/** A point of the viewport, in px. */
+export interface ViewportPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
 /** Where a drag is, for the place it means. */
 export interface PointerOnRow {
   /** The place of the row on the page. */
@@ -58,10 +76,13 @@ export interface RowDragPort extends PointerDragPort {
   /** Whether a gesture runs, other than the move mode: a drag takes its place. */
   readonly gestures: Pick<GestureCommands, 'busy'>;
   readonly rows: PointerRowCommands;
+  readonly drawnRows: DrawnRows;
   readonly moving: RowMoveCommands;
   isRtl(): boolean;
   readonly rootFontSize: Signal<number>;
   keyAt(row: number): unknown;
   /** The height of a row without its open detail, in rem. */
   heightOf(row: number): number;
+  /** Runs something once, after the next render. */
+  afterRender(run: () => void): void;
 }

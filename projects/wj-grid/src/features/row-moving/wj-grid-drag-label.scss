@@ -1,0 +1,23 @@
+@use '../../core/styles/drag';
+@use '../../core/styles/tokens';
+
+@layer wj-grid {
+  :host {
+    display: contents;
+  }
+
+  // In the top layer, so nothing of the page is over it, and no edge of the grid cuts it.
+  .drag-label {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    max-width: min(20rem, calc(100vw - 2rem));
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    font: tokens.$font;
+    overflow-wrap: anywhere;
+
+    @include drag.copy;
+  }
+}

@@ -16,7 +16,8 @@ Two ways to move a unit, a column or a group (#447), both only with `reorderColu
   - `DragGeometry` (`drag-geometry.ts`): the edges of the headers, and where the unit and the
     slot are;
   - `ColumnLift` (`column-lift.ts`): draws the cells of the unit under the pointer, by the CSS
-    property `translate` and the class `wj-grid-lifted` (#947);
+    property `translate` and the class `wj-grid-lifted` (`LiftedElements`,
+    `../../core/logic/lifted.ts`, #947);
   - `column-cells.ts`: which cells are of a unit, and which are the group cells of the header;
   - `ColumnGlide` (`column-glide.ts`): the other columns glide to their new place, and so does the
     unit when it is put down;
