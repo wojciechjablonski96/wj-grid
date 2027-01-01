@@ -1,3 +1,4 @@
+import { EN_NUMBER, IT_NUMBER } from './locale-formats';
 import type { WjGridChartType } from '../model/wj-grid-chart-type';
 
 /** The words of a chart of the marked cells (#891). */
@@ -72,24 +73,28 @@ export const WJ_GRID_CHART_EN: WjGridChartTexts = {
   close: 'Close',
   empty: 'Mark cells with numbers to see them here.',
   noPie: {
-    series: (count) => `A pie shows one series, and there are ${count}.`,
+    series: (count) => `A pie shows one series, and there are ${EN_NUMBER.format(count)}.`,
     wrong: 'A pie needs every value, and a formula is wrong.',
     negative: 'A pie cannot show negative numbers.',
     nothing: 'A pie needs a number over zero.',
   },
   other: 'Other',
-  seriesShown: (shown, count) => `${shown} of ${count} series are shown.`,
+  seriesShown: (shown, count) =>
+    `${EN_NUMBER.format(shown)} of ${EN_NUMBER.format(count)} series are shown.`,
   placesShown: (shown, count) =>
     shown === 1
-      ? `Only the first of ${count} is shown.`
-      : `The first ${shown} of ${count} are shown.`,
+      ? `Only the first of ${EN_NUMBER.format(count)} is shown.`
+      : `The first ${EN_NUMBER.format(shown)} of ${EN_NUMBER.format(count)} are shown.`,
   totalsLeftOut: 'Totals are left out, as their parts are here.',
   goneRows: (gone, count) =>
-    `${gone} of ${count} rows ${gone === 1 ? 'is' : 'are'} not in the grid now.`,
+    `${EN_NUMBER.format(gone)} of ${EN_NUMBER.format(count)} rows ${gone === 1 ? 'is' : 'are'} not in the grid now.`,
   goneColumns: (gone, count) =>
-    `${gone} of ${count} columns ${gone === 1 ? 'is' : 'are'} not in the grid now.`,
+    `${EN_NUMBER.format(gone)} of ${EN_NUMBER.format(count)} columns ${gone === 1 ? 'is' : 'are'} not in the grid now.`,
   drawingInWords: ({ kind, series, count, first, last }) => {
-    const places = count === 1 ? `1 place, ${first}` : `${count} places, from ${first} to ${last}`;
+    const places =
+      count === 1
+        ? `1 place, ${first}`
+        : `${EN_NUMBER.format(count)} places, from ${first} to ${last}`;
     return `${kind}: ${series.join(', ')}. ${places}. The table has the values.`;
   },
   drawing: 'Drawing',
@@ -110,29 +115,32 @@ export const WJ_GRID_CHART_IT: WjGridChartTexts = {
   close: 'Chiudi',
   empty: 'Evidenzia celle con numeri per vederle qui.',
   noPie: {
-    series: (count) => `Una torta mostra una sola serie, e qui sono ${count}.`,
+    series: (count) => `Una torta mostra una sola serie, e qui sono ${IT_NUMBER.format(count)}.`,
     wrong: 'A una torta servono tutti i valori, e una formula è errata.',
     negative: 'Una torta non può mostrare numeri negativi.',
     nothing: 'A una torta serve un numero maggiore di zero.',
   },
   other: 'Altro',
-  seriesShown: (shown, count) => `Sono mostrate ${shown} serie su ${count}.`,
+  seriesShown: (shown, count) =>
+    `Sono mostrate ${IT_NUMBER.format(shown)} serie su ${IT_NUMBER.format(count)}.`,
   placesShown: (shown, count) =>
     shown === 1
-      ? `È mostrato solo il primo di ${count}.`
-      : `Sono mostrati i primi ${shown} di ${count}.`,
+      ? `È mostrato solo il primo di ${IT_NUMBER.format(count)}.`
+      : `Sono mostrati i primi ${IT_NUMBER.format(shown)} di ${IT_NUMBER.format(count)}.`,
   totalsLeftOut: 'I totali sono esclusi, perché ci sono le loro parti.',
   goneRows: (gone, count) =>
     gone === 1
-      ? `1 riga su ${count} ora non è nella griglia.`
-      : `${gone} righe su ${count} ora non sono nella griglia.`,
+      ? `1 riga su ${IT_NUMBER.format(count)} ora non è nella griglia.`
+      : `${IT_NUMBER.format(gone)} righe su ${IT_NUMBER.format(count)} ora non sono nella griglia.`,
   goneColumns: (gone, count) =>
     gone === 1
-      ? `1 colonna su ${count} ora non è nella griglia.`
-      : `${gone} colonne su ${count} ora non sono nella griglia.`,
+      ? `1 colonna su ${IT_NUMBER.format(count)} ora non è nella griglia.`
+      : `${IT_NUMBER.format(gone)} colonne su ${IT_NUMBER.format(count)} ora non sono nella griglia.`,
   drawingInWords: ({ kind, series, count, first, last }) => {
     const places =
-      count === 1 ? `1 posizione, ${first}` : `${count} posizioni, da ${first} a ${last}`;
+      count === 1
+        ? `1 posizione, ${first}`
+        : `${IT_NUMBER.format(count)} posizioni, da ${first} a ${last}`;
     return `${kind}: ${series.join(', ')}. ${places}. I valori sono nella tabella.`;
   },
   drawing: 'Disegno',

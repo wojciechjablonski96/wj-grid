@@ -893,10 +893,10 @@ export const WJ_GRID_IT: WjGridTextSet = {
     retry: 'Riprova',
     moreRowsLoading: 'Caricamento di altre righe',
     moreRowsFailed: 'Impossibile caricare altre righe',
-    rowsLoaded: (count, total) =>
-      total === null
-        ? `${IT_NUMBER.format(count)} ${count === 1 ? 'riga caricata' : 'righe caricate'}`
-        : `${IT_NUMBER.format(count)} righe caricate su ${IT_NUMBER.format(total)}`,
+    rowsLoaded: (count, total) => {
+      const rows = `${IT_NUMBER.format(count)} ${count === 1 ? 'riga caricata' : 'righe caricate'}`;
+      return total === null ? rows : `${rows} su ${IT_NUMBER.format(total)}`;
+    },
     sortAscending: 'crescente',
     sortDescending: 'decrescente',
     sortedBy: (keys) =>
