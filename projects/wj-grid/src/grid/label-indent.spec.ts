@@ -49,10 +49,18 @@ class IndentHost {
   readonly parentOf = (part: Part): number | null => part.parentId;
   readonly dir = signal<'ltr' | 'rtl'>('ltr');
   readonly width = signal(5);
+  readonly isValid = signal(true);
   readonly groupBy = signal<readonly string[]>([]);
   readonly pinning = signal<Readonly<Record<string, WjGridPin>>>({});
   readonly columns = computed<readonly WjGridColumn<Part>[]>(() => [
-    { id: 'name', header: 'Name', field: 'name', width: this.width(), minWidth: this.width() },
+    {
+      id: 'name',
+      header: 'Name',
+      field: 'name',
+      width: this.width(),
+      minWidth: this.width(),
+      cellError: this.isValid() ? undefined : () => 'Not a part',
+    },
     { id: 'count', header: 'Count', field: 'count', type: 'number', width: 8, groupable: true },
     { id: 'parent', header: 'Parent', field: 'parentId', width: 8, groupable: true },
   ]);
@@ -102,6 +110,12 @@ describe('the indent of the label column (#957)', () => {
       h.dir.set('rtl');
       h.pinning.set({ name: 'start' });
     });
+    expectCellsUnderHeaders();
+  });
+
+  it('does so with the sign of a cell that is not valid', async () => {
+    await setUp((h) => h.isValid.set(false));
+    expect(gridElement().querySelectorAll('.in-group.invalid')).toHaveLength(DEPTH);
     expectCellsUnderHeaders();
   });
 
