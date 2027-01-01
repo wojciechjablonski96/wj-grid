@@ -148,6 +148,21 @@ describe('WjGrid row drag: the held row (#947, D6)', () => {
     expect(grid.scrollHeight).toBe(height);
   });
 
+  it('follows the pointer below a few rows, with nothing more to scroll (#960)', async () => {
+    await setUp();
+    const grid = gridElement();
+    const { scrollHeight } = grid;
+    const last = Array.from(grid.querySelectorAll('.sizer > [role=row]')).at(-1)!;
+    const end = last.getBoundingClientRect().bottom;
+    const { bottom } = grid.getBoundingClientRect();
+    expect(bottom - end).toBeGreaterThan(40);
+
+    await grabRow('b', bottom - 5);
+
+    expect(rowOf('b').getBoundingClientRect().bottom).toBeGreaterThan(end + 20);
+    expect(grid.scrollHeight).toBe(scrollHeight);
+  });
+
   it('takes its open detail along', async () => {
     await setUp((h) => h.hasDetails.set(true));
     cell(3, 1).querySelector<HTMLElement>('[data-wj-grid-detail-toggle]')!.click();
