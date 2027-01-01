@@ -211,7 +211,7 @@ None.
 | D2 | One arranged order: `effectiveIds` returns `regather(effectiveOrder(…))`. It is never written on load; a confirmed move writes `displayOrder`, which contains it. | Every reader sees what the user sees, with one signal. Writing on load breaks #262 D1 and can loop with an app that feeds `order` back. |
 | D3 | `regather` works per side sequence, inner kept groups first. A split group gathers around its longest run (the earliest on a tie): its columns before that run move to just before it, those after it to just after it, each keeping their relative order. | The run that stays is the one most columns already form, so a lone column joins its group, not the reverse (CUJ 6, CUJ 7). |
 | D4 | One legality check: a placement is legal when the arranged order with the move applied is still arranged. The list of legal placements, in logical order and with the unit's own place, is the only input of every move path. | One rule covers entering, leaving, nested kept groups and hidden members; no path has its own. |
-| D5 | Each placement has one `MoveTarget`. Between shown neighbours `p` and `n`, a placement towards the end of the unit's own place tries `after p` first, towards the start `before n` first (the anchor #262 D9 picks for a step), and falls back to the other when the first is illegal. | Keeps #262's landing among hidden columns wherever it is legal, and finds the legal side of a hidden member at a group's edge. |
+| D5 | Each placement has one `MoveTarget`. Between shown neighbours `p` and `n`, a placement towards the end of the unit's own place tries `after p` first, towards the start `before n` first (the anchor #262 D9 picks for a step), and falls back to the other when the first is illegal. When both are, it takes the first legal place next to a hidden column between them (amended by #987). | Keeps #262's landing among hidden columns wherever it is legal, and finds the legal side of a hidden member at a group's edge. |
 | D6 | A group unit is the fragment's run: the columns of the group from the fragment's first to its last shown column, widened over hidden columns of the group next to it. Other hidden columns inside that span stay where they are. | The unit always has one place, one outline and one count. A kept group's run on a side is always one fragment, so for a kept group the unit is the whole group on that side. |
 | D7 | "Move group ‹header›" items in the leaf header menu, one per group in the column's chain, innermost first, after "Move column". A column in a group gets a menu when the grid has `reorderColumns` (amends #262 D10). | Keyboard, touch and pen reach a group move without a menu on group cells (#449). Without the D10 change, a group whose columns are neither sortable, resizable nor hideable would move by mouse only. |
 | D8 | Move mode on a group unit keeps focus on the leaf header the menu opened from (the origin column), which moves with the unit. The gesture's `columnId()` is that column, so the existing rule ends the gesture when it stops being shown. | No change to `GestureOwner`, to the cancel effect or to group focus. |
@@ -351,8 +351,10 @@ legalPlacements(order, unit, groups, sides, shownIds): readonly Placement[]
   stands is its own place, `target: null`, always legal because the order is arranged. For any
   other gap it builds the two candidate targets (`after p`, `before n`), tries them in the order
   of D5, and keeps the first one whose `moveBlock` result is arranged; a gap with no legal target
-  is left out.
-- Cost: at most 2(m + 1) candidates for m shown columns on the side, each checked in O(n × k).
+  is left out. Amended by #987: when neither is legal, the places next to the hidden columns of
+  the gap are tried too, so a kept group whose edge column is hidden can be crossed.
+- Cost: at most 2(m + 1) candidates for m shown columns on the side, and since #987 two more for
+  each hidden one, each checked in O(n × k).
   For 30 columns and a few kept groups this is a few thousand steps, once per key press, menu
   open or drag start.
 

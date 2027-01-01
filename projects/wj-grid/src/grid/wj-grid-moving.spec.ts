@@ -238,6 +238,21 @@ describe('WjGrid move mode: kept groups (#447)', () => {
     expect(host.order()).toEqual(['name', 'city', 'age', 'id']);
   });
 
+  it('an arrow crosses a kept group whose last column is hidden (#987)', async () => {
+    await setUp((host) => {
+      keepContact(host);
+      host.visibility.set({ id: false, city: false });
+    });
+    await startMove(0);
+
+    await press('{ArrowRight}');
+
+    expect(columnHeaders()).toEqual(['Age', 'Name']);
+    await expect.poll(announcement).toBe(T.columnPosition('Name', 2, 2));
+    await press('{Enter}');
+    expect(host.order()).toEqual(['age', 'id', 'name', 'city']);
+  });
+
   it("a member stops at its group's edge and says which group (CUJ 2)", async () => {
     await setUp(keepContact);
     await startMove(2);

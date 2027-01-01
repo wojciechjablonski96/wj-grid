@@ -249,6 +249,19 @@ describe('WjGrid mouse drag: kept groups (#447)', () => {
     expect(host.order()).toEqual(['name', 'city', 'age', 'id']);
   });
 
+  it('a column goes past a group whose last column is hidden (#987)', async () => {
+    await setUp((h) => {
+      keepContact(h);
+      h.visibility.set({ id: false, city: false });
+    });
+    await frames(3);
+
+    await drag('Name', quarter('Age', 'right'));
+
+    expect(headers().filter((text) => text !== 'Contact')).toEqual(['Age', 'Name']);
+    expect(host.order()).toEqual(['age', 'id', 'name', 'city']);
+  });
+
   it('a press on the collapse toggle never drags, and a drag never toggles', async () => {
     await setUp((h) => {
       keepContact(h);
