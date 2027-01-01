@@ -59,7 +59,9 @@ describe('a cell with a formula shows its result (#887, D2, D13, D21)', () => {
   it('or a blank, with the sign that says why', async () => {
     await showFormulas();
     expect(textsIn('Total')).toEqual(['60', '50', '', '110']);
-    expect(problemOf(cellOf('Total', 4))).toBe('Cannot be calculated: there is no row “R-9”');
+    expect(problemOf(cellOf('Total', 4))).toBe(
+      'Cannot be calculated: there is no row “R-9”; texts are joined with &',
+    );
     expect(problemOf(cellOf('Total', 2))).toBeUndefined();
     expect(warnings()).toEqual([]);
   });

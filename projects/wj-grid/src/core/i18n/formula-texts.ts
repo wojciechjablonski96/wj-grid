@@ -20,7 +20,7 @@ export interface WjGridFormulaTexts extends WjGridExpressionTexts {
   readonly resultBlank: string;
   /** No row has this number. */
   readonly noRow: (address: string) => string;
-  /** No row has this key: it was removed, or its key is another one now. */
+  /** No row has this key: it was removed, has another one now, or `&` is missing before a text. */
   readonly noRowKey: (key: string) => string;
   /** A formula names another row, and the grid has no `rowId`. */
   readonly noRowIds: string;
@@ -46,7 +46,7 @@ export const WJ_GRID_FORMULAS_EN: WjGridFormulaTexts = /* @__PURE__ */ withExpre
     result: (value) => `Result: ${value}`,
     resultBlank: 'Result: blank',
     noRow: (address) => `There is no row ${address}`,
-    noRowKey: (key) => `There is no row “${key}”`,
+    noRowKey: (key) => `There is no row “${key}”; texts are joined with &`,
     noRowIds: 'Other rows can be used only in a grid with a “rowId”',
     noAddress: 'This row has no number, so a range cannot end at it',
     tooManyCells: 'The formula reads too many cells',
@@ -67,7 +67,7 @@ export const WJ_GRID_FORMULAS_IT: WjGridFormulaTexts = /* @__PURE__ */ withExpre
     result: (value) => `Risultato: ${value}`,
     resultBlank: 'Risultato: vuoto',
     noRow: (address) => `Non c’è una riga ${address}`,
-    noRowKey: (key) => `Non c’è una riga “${key}”`,
+    noRowKey: (key) => `Non c’è una riga “${key}”; i testi si uniscono con &`,
     noRowIds: 'Le altre righe si possono usare solo in una griglia con un “rowId”',
     noAddress: 'Questa riga non ha un numero, quindi un intervallo non può finire qui',
     tooManyCells: 'La formula legge troppe celle',

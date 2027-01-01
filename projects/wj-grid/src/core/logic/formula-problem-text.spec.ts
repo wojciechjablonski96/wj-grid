@@ -22,7 +22,7 @@ function said(fault: FormulaFault, place = { start: 0, end: 0 }, texts = WJ_GRID
 describe('formulaProblemText (#887, D13)', () => {
   it.each<[FormulaFault, string]>([
     [{ code: 'row', name: '120' }, 'There is no row 120'],
-    [{ code: 'key', name: 'R-12' }, 'There is no row “R-12”'],
+    [{ code: 'key', name: 'R-12' }, 'There is no row “R-12”; texts are joined with &'],
     [{ code: 'no-row-ids' }, 'Other rows can be used only in a grid with a “rowId”'],
     [{ code: 'no-address' }, 'This row has no number, so a range cannot end at it'],
     [{ code: 'too-many-cells' }, 'The formula reads too many cells'],
@@ -60,6 +60,9 @@ describe('formulaProblemText (#887, D13)', () => {
   });
 
   it('has the words of another language', () => {
+    expect(said({ code: 'key', name: ' kg' }, undefined, WJ_GRID_FORMULAS_IT)).toBe(
+      'Non c’è una riga “ kg”; i testi si uniscono con &',
+    );
     expect(said({ code: 'row', name: '7' }, undefined, WJ_GRID_FORMULAS_IT)).toBe(
       'Non c’è una riga 7',
     );
