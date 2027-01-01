@@ -157,7 +157,7 @@ export class FullGrid implements OnInit {
   protected readonly failure = signal('');
 
   ngOnInit(): void {
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     this.isWide.set(this.host.offsetWidth >= WIDE * rem);
   }
 

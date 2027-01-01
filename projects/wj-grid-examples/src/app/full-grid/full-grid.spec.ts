@@ -331,7 +331,7 @@ describe('FullGrid layout', () => {
     await choose('Months');
     // Every header is one word, so one line.
     const broken = all('[role=columnheader] .header-text').filter(
-      (one) => one.offsetHeight > 1.5 * parseFloat(getComputedStyle(one).lineHeight),
+      (one) => one.offsetHeight > 1.5 * Number.parseFloat(getComputedStyle(one).lineHeight),
     );
     expect(broken.map(textOf)).toEqual([]);
   });
