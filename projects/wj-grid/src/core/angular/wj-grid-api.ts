@@ -18,7 +18,7 @@ export interface WjGridApi<T> {
   /**
    * Opens the column chooser, as the Columns… menu item does. It ends a resize in progress and
    * closes an open header menu first. When the dialog closes, focus returns to the element that
-   * had it when this was called. Does nothing when the chooser is already open, or when no column
+   * had it when this was called. Does nothing while a dialog of the grid is open, or when no column
    * is `hideable` and `reorderColumns` is off (a warning in dev mode).
    */
   openColumnChooser(): void;

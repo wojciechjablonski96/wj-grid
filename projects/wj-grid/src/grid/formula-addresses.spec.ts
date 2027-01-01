@@ -6,7 +6,7 @@ import {
   rowNumbers,
   showFormulas,
 } from './testing/formulas-host';
-import { cell, settle } from './testing/grid-dom';
+import { cell, press, settle } from './testing/grid-dom';
 
 /* The numbers of the rows, which are the addresses of the sheet (#887, D5), on a real grid. */
 
@@ -41,6 +41,15 @@ describe('the row numbers with formulas (#887, D5)', () => {
     const last = cell(2, 0);
     expect(last.textContent.trim()).toBe('1200');
     expect(last.scrollWidth).toBeLessThanOrEqual(last.clientWidth);
+  });
+
+  it('are blank for a pinned copy of a row, also while a formula is written (#991)', async () => {
+    await showFormulas((given) => given.pinned.set([{ ...COSTS[1] }]));
+    expect(rowNumbers()).toEqual(['1', '2', '3', '4', '']);
+    cellOf('Total', 2).focus();
+    await press('=');
+    expect(document.querySelector('textarea')?.value).toBe('=');
+    expect(rowNumbers()).toEqual(['1', '2', '3', '4', '']);
   });
 
   it('are blank for a pinned row that is not in the sheet, whose own cells still work', async () => {

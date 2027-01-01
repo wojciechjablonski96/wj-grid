@@ -45,8 +45,8 @@ text is.
   a row that was there when the field opened, and a circle that a block makes (D9, D13).
 - A day is given as `YYYY-MM-DD`, also in a column whose other cells hold a `Date` (D3).
 - The values of a column are read once for each change of the rows, and only when a formula names the column.
-- A row that is not in `rows` (a pinned one, one from before a change) is calculated with its own cells, each time it
-  is asked for, and has no address.
+- A row that is not in `rows` (a pinned one, also a copy of a row, or one from before a change) is calculated with its
+  own cells, each time it is asked for. It has no address, and no other row can name it (D5).
 - The field is under its cell, or above it, never over it: the other cells of the row are there to be pressed (D20).
 - The code of the field is reached only from `WjGridFormulas`: an app without formulas does not have it.
 - With the rows of a server nothing is calculated: formulas are shown as texts, with a dev warning (D18).

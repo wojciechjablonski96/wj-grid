@@ -20,7 +20,7 @@ tooltip popover and its timers.
   `showTooltip(cell, source)` (`TooltipSource`: `focus` or `pointer`), `isOpenElsewhere(cell)`,
   `hideTooltip`, `hideIfOpen`.
 - `hideOf(cell)`: closes the tooltip of that cell only, for a filter cell whose value was corrected.
-- `onPointerOver`, `onPointerOut` and `onScroll` are called from the host listeners.
+- `onPointerOver`, `onPointerOut` and `onScroll` are called from the host listeners, `onRender` after each render.
 
 ## Invariants
 
@@ -47,6 +47,8 @@ tooltip popover and its timers.
 - On scroll, of the grid or of any box around it (a grid that grows with its rows scrolls with
   the page, #268), a tooltip opened by focus moves with its cell while the cell stays in view.
   Any other tooltip hides.
+- After each render (`onRender`) a tooltip opened by focus moves with its cell too: rows that come, go or
+  change height above it may move it without a scroll (#991).
 - Escape closes an open tooltip before the grid sees the key.
 
 ## Side Effects

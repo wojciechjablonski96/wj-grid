@@ -559,6 +559,29 @@ describe('remote rows: sort, filters and selection', () => {
     expect(lastCall().request.filters).toEqual({ city: { values: ['mi'] } });
   });
 
+  it('keeps the search of the values when they get fewer than 10 (#991)', async () => {
+    const cities = Array.from({ length: 12 }, (_, index) => ({
+      key: `c${index}`,
+      label: `c${index}`,
+    }));
+    await setUpAnswered((h) => h.cities.set(cities));
+    const dialog = await openFilter('City');
+    await userEvent.click(dialog.querySelectorAll('.radio')[1]);
+    const search = dialog.querySelector<HTMLInputElement>('input[type=search]')!;
+    const boxes = () => dialog.querySelectorAll('.choices .box');
+    await userEvent.fill(search, 'c1');
+    expect(boxes()).toHaveLength(3);
+
+    host.cities.set(cities.slice(0, 5));
+    await settle();
+    expect(boxes()).toHaveLength(1);
+    expect(search.isConnected).toBe(true);
+    expect(search.value).toBe('c1');
+    await userEvent.fill(search, '');
+    expect(boxes()).toHaveLength(5);
+    expect(document.activeElement).toBe(search);
+  });
+
   it('keeps a value unchecked when the values go and come back (#747)', async () => {
     const cities = [
       { key: 'rm', label: 'Rome' },

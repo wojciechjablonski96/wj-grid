@@ -8,6 +8,7 @@ import {
   input,
   isDevMode,
   linkedSignal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import type { CombinedFilterPort } from '../../core/contracts/combined-filter-port';
@@ -103,6 +104,12 @@ export class WjGridCombinedFilterBar {
         console.warn(
           'wj-grid-combined-filter: `for` is not a wj-grid; bind it with a template reference.',
         );
+      }
+    });
+    effect((onCleanup) => {
+      const port = this.port();
+      if (port && this.isOpen()) {
+        onCleanup(untracked(() => port.dialogOpens()));
       }
     });
     afterRenderEffect(() => this.returnFocus(this.isOpen()));

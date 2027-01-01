@@ -1,4 +1,4 @@
-import type { Signal, WritableSignal } from '@angular/core';
+import { type Signal, type WritableSignal, signal } from '@angular/core';
 import type {
   CombinedFilterColumn,
   CombinedFilterPort,
@@ -19,6 +19,8 @@ export class CombinedFiltering implements CombinedFilterPort {
   readonly filter: Signal<WjGridCombinedFilter | null>;
   readonly effective: Signal<WjGridCombinedFilter | null>;
   readonly fold: Signal<(text: string) => string>;
+  /** More than one control may be bound to the grid. */
+  private readonly openDialogs = signal(0);
 
   constructor(
     private readonly combinedFilter: WritableSignal<WjGridCombinedFilter | null>,
@@ -29,6 +31,16 @@ export class CombinedFiltering implements CombinedFilterPort {
     this.filter = port.filter;
     this.effective = port.effective;
     this.fold = port.fold;
+  }
+
+  /** The dialog of a control is open. */
+  isOpen(): boolean {
+    return this.openDialogs() > 0;
+  }
+
+  dialogOpens(): () => void {
+    this.openDialogs.update((count) => count + 1);
+    return () => this.openDialogs.update((count) => count - 1);
   }
 
   /** Only what changes the rows changes the page and is read out; the rest is stored. */
