@@ -11,9 +11,9 @@ import type {
 import { type Loading, loadBoth } from './load-both';
 import { loadOnce } from './load-once';
 import type { PivotAnswers } from './pivot-answers';
-import { cellsByPath, hasCells, keyOf, keysOf, totalsById } from './pivot-cells';
+import { cellsByPath, hasCells, keysOf, totalsById } from './pivot-cells';
 import { type PivotColumns, readPivotColumns } from './pivot-columns';
-import { hasList, knownCount } from './remote-answer';
+import { hasList, keyOf, knownCount } from './remote-answer';
 import {
   type BlockHandler,
   type BlockReader,

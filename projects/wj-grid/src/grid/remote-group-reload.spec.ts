@@ -241,6 +241,32 @@ describe('remote row groups: pages', () => {
     expect(askedSince(host, from).filter((call) => call.startsWith('rows'))).toEqual([]);
   });
 
+  it('does not make the open groups of a page wait for the page before (#989)', async () => {
+    const { host } = await showGroups((one) => {
+      paged(one);
+      one.areOpen.set(true);
+    });
+    expect(host.waiting().map(({ of }) => of)).toEqual([['France']]);
+    await pressButton(T.nextPage);
+    const page = host.waiting().find(({ kind }) => kind === 'groups')!;
+    await page.answer();
+    expect(host.waiting().map(({ of }) => of)).toEqual([['France'], ['Spain']]);
+  });
+
+  it('reads one open group of a page at a time, also when the user comes back (#989)', async () => {
+    const { host } = await showGroups((one) => {
+      paged(one);
+      one.areOpen.set(true);
+    });
+    await pressButton(T.nextPage);
+    await host
+      .waiting()
+      .find(({ kind }) => kind === 'groups')!
+      .answer();
+    await pressButton(T.previousPage);
+    expect(host.waiting().map(({ of }) => of)).toEqual([['France'], ['Spain']]);
+  });
+
   it('reads what is open again when the page changes while a reload is under way', async () => {
     const { host } = await showGroups(paged);
     await pressButton(T.nextPage);
