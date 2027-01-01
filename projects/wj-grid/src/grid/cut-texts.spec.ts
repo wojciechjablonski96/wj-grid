@@ -106,7 +106,7 @@ describe.each(['ltr', 'rtl'] as const)('WjGrid, the texts that are cut, %s (#789
   it.each([LATIN, HEBREW])('shows the header "%s" that has no room at all', async (header) => {
     await setUp((host) =>
       host.columns.set([
-        { ...WRAPPED, header, width: 3, wrap: false, sortable: true, resizable: true },
+        { ...WRAPPED, header, width: 1.25, wrap: false, sortable: true, resizable: true },
         { id: 'change', header: 'Change', field: 'change' },
       ]),
     );

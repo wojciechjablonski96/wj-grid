@@ -207,6 +207,8 @@ as a reference for behaviour only. No code, text or option names come from anoth
   alike. The header block's height is read in the existing observer of the header rows, and
   feeds `scroll-padding-top` and the Page keys. A wrapped label is never cut, so a header's
   tooltip opens only for its description (#451), or for a label template that still overflows.
+  The sort sign and the menu button sit on the first line, unless the longest word of the label
+  needs their room: then they go under it, and only a word wider than the column is broken (#964).
 - **D11. Page keys step by height and keep one row of context.** The page is the viewport minus the
   header block minus the base height (the row of context today's count keeps), in rem. Page Down
   from a data row goes to the last row whose top is `≤ top(active) + page`; Page Up to the first row

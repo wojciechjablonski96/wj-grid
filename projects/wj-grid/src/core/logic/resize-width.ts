@@ -47,8 +47,9 @@ export function pointerWidth(
  * cell's `overflow` and ellipsis cut, so a fit can narrow and widen; a wrapping cell is measured on
  * one line, as a header is (#544). The header cell wraps its text
  * in `.header-text` (#268, D10), so its width is summed from its parts: the text's width on one
- * line, the other in-flow children (the sort indicator), the flex gaps between them, and the cell's
- * inline padding, which already reserves the handle (positioned, so left out).
+ * line, the other in-flow children (the sort indicator, the filter mark, the room of the menu
+ * button) with their margins, the flex gaps between them, and the cell's inline padding, which
+ * already reserves the handle (positioned, so left out).
  */
 export function measureFit(
   header: HTMLElement,
@@ -73,11 +74,18 @@ function headerWidth(header: HTMLElement): number {
       sum +
       (part instanceof HTMLElement && part.classList.contains('header-text')
         ? oneLineWidth(part)
-        : part.getBoundingClientRect().width),
+        : outerWidth(part)),
     0,
   );
   const gaps = (Number.parseFloat(style.columnGap) || 0) * Math.max(parts.length - 1, 0);
   return content + gaps + inlinePadding(style);
+}
+
+/** The width of `part` with its margins. */
+function outerWidth(part: Element): number {
+  const { marginInlineStart, marginInlineEnd } = getComputedStyle(part);
+  const margins = Number.parseFloat(marginInlineStart) + Number.parseFloat(marginInlineEnd);
+  return part.getBoundingClientRect().width + margins;
 }
 
 /**

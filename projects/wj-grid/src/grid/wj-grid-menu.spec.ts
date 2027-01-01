@@ -600,16 +600,17 @@ describe('WjGrid header menu: ARIA on the headers', () => {
 });
 
 describe('WjGrid header menu: touch', () => {
-  it('leaves the same end padding for the glyph with a mouse and a finger', async () => {
+  it('leaves the same room for the glyph with a mouse and a finger', async () => {
     await setUp();
-    const padding = (): string => getComputedStyle(headerCell('Name')).paddingInlineEnd;
-    expect(padding()).toBe('32px');
+    const room = (): number =>
+      headerCell('Name').querySelector('.menu-room')!.getBoundingClientRect().width;
+    expect(room()).toBe(16);
 
     pointerOn(bodyCell(1), 'pointerdown', { pointerType: 'touch' });
     await settle();
 
     expect(grid.classList).toContain('wj-grid-touch');
-    expect(padding()).toBe('32px');
+    expect(room()).toBe(16);
   });
 
   it('gives the glyph a 48 px hit area and takes presses off the handle after a finger', async () => {
