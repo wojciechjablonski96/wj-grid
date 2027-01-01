@@ -677,6 +677,6 @@ describe('remote rows: dev warnings', () => {
     await setUp();
     lastCall().resolve({ rows: people(3) });
     await settle();
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"total"'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"total" of the answers of "load"'));
   });
 });
