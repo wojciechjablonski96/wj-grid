@@ -3,6 +3,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { userEvent } from 'vitest/browser';
 import {
   WjGrid,
+  type WjGridApi,
   type WjGridColumn,
   WjGridCombinedFilterBar,
   type WjGridCombinedFilter,
@@ -31,12 +32,14 @@ import { type Person, people } from './testing/people';
       [rowId]="rowId"
       [(combinedFilter)]="filter"
       (stateChange)="changes.push($event)"
+      (apiReady)="api = $event"
     />
     <wj-grid-paginator [for]="grid" [pageSize]="5" [(pageIndex)]="pageIndex" />
   `,
 })
 class BarHost {
   submits = 0;
+  api!: WjGridApi<Person>;
   readonly grid = viewChild.required<WjGrid<Person>>(WjGrid);
   readonly target = signal<object | undefined>(undefined);
   readonly label = signal<string | undefined>(undefined);
@@ -178,6 +181,34 @@ function spyOnWarnings(): ReturnType<typeof vi.spyOn> {
   onTestFinished(() => warn.mockRestore());
   return warn;
 }
+
+describe('wj-grid-combined-filter: one dialog at a time (#991)', () => {
+  const openDialogs = (): number => document.querySelectorAll('dialog[open]').length;
+
+  it('keeps the dialogs of the grid closed while its own is open', async () => {
+    await openOn();
+    host.api.openColumnChooser();
+    host.api.openColumnFilter('name');
+    await settle();
+    expect(openDialogs()).toBe(1);
+
+    await press('Cancel');
+    expect(openDialogs()).toBe(0);
+    host.api.openColumnChooser();
+    await settle();
+    expect(openDialogs()).toBe(1);
+  });
+
+  it('lets them open again when it goes with its grid', async () => {
+    await openOn();
+    host.target.set({});
+    await settle();
+    expect(openDialogs()).toBe(0);
+    host.api.openColumnChooser();
+    await settle();
+    expect(openDialogs()).toBe(1);
+  });
+});
 
 describe('wj-grid-combined-filter: the bar (#787, D8)', () => {
   it('is a named group with the button that opens the dialog', async () => {

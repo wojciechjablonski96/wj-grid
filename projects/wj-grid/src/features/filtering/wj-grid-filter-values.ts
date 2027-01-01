@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  model,
+  signal,
+} from '@angular/core';
 import type { WjGridTexts } from '../../core/i18n/wj-grid-texts';
 import { WjGridIcon } from '../../core/icon/wj-grid-icon';
 import type { DistinctValue } from '../../core/logic/distinct-values';
@@ -31,7 +39,11 @@ export class WjGridFilterValues {
 
   protected readonly search = signal('');
 
-  protected readonly hasSearch = computed(() => this.choices().length >= SEARCH_FROM);
+  /** Once there it stays, also with fewer values: its text narrows them, and it may have the focus. */
+  protected readonly hasSearch = linkedSignal<number, boolean>({
+    source: () => this.choices().length,
+    computation: (count, previous) => previous?.value === true || count >= SEARCH_FROM,
+  });
 
   /** Each value with its text folded once, when a search begins, not at each letter of it. */
   private readonly folded = computed(() =>

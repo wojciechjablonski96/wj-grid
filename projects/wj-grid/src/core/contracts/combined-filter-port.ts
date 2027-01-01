@@ -26,10 +26,12 @@ export interface CombinedFilterPort {
   readonly fold: Signal<(text: string) => string>;
   /** The user applies a filter, or removes it with `null`. */
   apply(filter: WjGridCombinedFilter | null): void;
+  /** The dialog is open, until the function it gives back is called: the grid opens no other. */
+  dialogOpens(): () => void;
 }
 
 /** What `CombinedFiltering` reads of the grid; the `combinedFilter` model is a separate argument. */
-export interface CombinedFilteringPort extends Omit<CombinedFilterPort, 'apply'> {
+export interface CombinedFilteringPort extends Omit<CombinedFilterPort, 'apply' | 'dialogOpens'> {
   readonly announcer: Pick<GridAnnouncer, 'announceLater'>;
   /** The number of rows that pass every filter. */
   readonly rowCount: Signal<number>;

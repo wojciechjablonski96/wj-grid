@@ -12,6 +12,7 @@ import {
   Signal,
   afterNextRender,
   ErrorHandler,
+  afterEveryRender,
   afterRenderEffect,
   booleanAttribute,
   computed,
@@ -1008,7 +1009,7 @@ export class WjGrid<T = unknown> implements OnInit {
       this.calculatedColumns.set(list);
       this.gridState.written();
     },
-    act: (run) => this.openFromOutside(run),
+    act: (run) => this.openDialog(() => this.actFromOutside(run)),
     firstRow: () => this.find.firstRowInView(),
     shown: computed(() => this.columnModel.resolved().map(({ id }) => id)),
     alwaysShown: computed(() => this.columnLists.alwaysShown()),
@@ -1455,15 +1456,11 @@ export class WjGrid<T = unknown> implements OnInit {
   /** What `apiReady` emits; calls after destroy do nothing. */
   private readonly api: WjGridApi<T> = {
     openColumnChooser: () => {
-      // One dialog at a time.
-      if (!this.destroyed && !this.filterDialog.subject()) {
-        this.chooser.openChooser({ element: this.focusedElement() });
-      }
+      this.openDialog(() => this.chooser.openChooser({ element: this.focusedElement() }));
     },
     openColumnFilter: (columnId) => {
-      if (!this.destroyed && !this.chooser.chooserOpen()) {
-        this.filterDialog.openFor(columnId, { element: this.focusedElement() });
-      }
+      const opener = { element: this.focusedElement() };
+      this.openDialog(() => this.filterDialog.openFor(columnId, opener));
     },
     selectAll: () => {
       if (!this.destroyed) {
@@ -2844,6 +2841,8 @@ export class WjGrid<T = unknown> implements OnInit {
       this.editing.edited();
       untracked(() => this.focus.refreshTooltip());
     });
+    // After the focus went where it belongs.
+    afterEveryRender(() => this.cellTooltip.onRender());
 
     // Values that changed, once the render shows them (#284).
     afterRenderEffect({
@@ -2975,13 +2974,13 @@ export class WjGrid<T = unknown> implements OnInit {
     this.pager.viewChanged();
   }
 
-  /** Opens a dialog of a component next to the grid; `false` with one open. */
-  private openFromOutside(run: () => void): boolean {
-    const isOpen = this.isDialogOpen() || this.notes.isOpen() || this.calculated.isOpen();
-    if (isOpen || this.destroyed) {
+  /** One dialog at a time, of the grid or of a component next to it; `false` with one open. */
+  private openDialog(open: () => void): boolean {
+    const others = [this.notes, this.calculated, this.combinedFiltering];
+    if (this.destroyed || this.isDialogOpen() || others.some((other) => other.isOpen())) {
       return false;
     }
-    this.actFromOutside(run);
+    open();
     return true;
   }
 

@@ -369,6 +369,23 @@ describe('add() and edit() (#886, D11)', () => {
     expect(host.component().edit('amount')).toBe(false);
   });
 
+  it('keep the dialogs of the grid closed while theirs is open (#991)', async () => {
+    await show((h) =>
+      h.columns.set(
+        ORDER_COLUMNS.map((column) => ({ ...column, hideable: true, filterable: true })),
+      ),
+    );
+    expect(host.component().add()).toBe(true);
+    host.api.openColumnChooser();
+    host.api.openColumnFilter('price');
+    await settle();
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
+    await press('{Escape}');
+    host.api.openColumnFilter('price');
+    await settle();
+    expect(document.querySelector('wj-grid-filter-dialog dialog[open]')).not.toBeNull();
+  });
+
   it('give false for a new column at the limit', async () => {
     await show((h) =>
       h.calculated.set(Array.from({ length: 50 }, (_, i) => ({ ...AMOUNT, id: `c${i}` }))),

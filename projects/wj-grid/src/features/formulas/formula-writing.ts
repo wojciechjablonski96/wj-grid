@@ -29,6 +29,12 @@ import {
 import type { SheetResults } from './sheet-results';
 import type { SourceColumn } from './sheet-source';
 
+/** The cell of an open field. */
+interface OpenPlace extends FormulaPlace {
+  /** `false` for a pinned copy of a row: the row with its key is another one. */
+  readonly isInSheet: boolean;
+}
+
 /** What an entry would put in its cell; `null` is a formula that names a row outside the sheet. */
 type EntryContent = WrittenFormula | { readonly problem: FormulaNote } | HeldValue | null;
 
@@ -55,8 +61,11 @@ export class FormulaWriting implements FormulaBlocks {
     private readonly texts: () => WjGridFormulaTexts,
   ) {}
 
-  /** The number of a row, as the open field reads it. */
+  /** The number of a row, as the open field reads it; `null` for one that is not in the sheet. */
   addressOf(row: unknown): number | null {
+    if (!this.isInSheet(row)) {
+      return null;
+    }
     const frozen = this.frozen();
     // Without keys no other row can be named, so there is nothing to keep in place.
     return frozen?.hasKeys ? frozen.addressOfSame(row) : this.results.addressOf(row);
@@ -113,18 +122,21 @@ export class FormulaWriting implements FormulaBlocks {
     const sheet = this.results.writing();
     const stored = this.formulaIn(row, columnId) ?? '';
     const known = keysIn(stored);
+    const own: OpenPlace = { row, columnId, isInSheet: this.isInSheet(row) };
     this.frozen.set(sheet.rows);
     return {
       shown: shownFormula(stored, sheet.notation),
-      read: (text) => this.readDraft({ row, columnId }, text, sheet, known),
+      read: (text) => this.readDraft(own, text, sheet, known),
       referenceTo: (place, text, part) =>
-        takesReference(text, part) ? referenceTo(place, row, sheet) : null,
+        takesReference(text, part)
+          ? referenceTo({ ...place, isInSheet: this.isInSheet(place.row) }, own, sheet)
+          : null,
       close: () => this.frozen.set(null),
     };
   }
 
   private readDraft(
-    { row, columnId }: FormulaPlace,
+    { row, columnId, isInSheet }: OpenPlace,
     text: string,
     sheet: WritingSheet<unknown>,
     known: ReadonlySet<string>,
@@ -140,7 +152,7 @@ export class FormulaWriting implements FormulaBlocks {
     if (lost) {
       return { stored: null, result: null, problem: this.noteOf(lost, written, sheet) };
     }
-    const address = rows.addressOfSame(row);
+    const address = isInSheet ? rows.addressOfSame(row) : null;
     const place = { row: address === null ? row : rows.all[address - 1], columnId };
     const revision = this.results.trying([{ ...place, cell: { formula: written.stored } }]);
     return this.readingOf(place, written, { revision, sheet, staying: STAY_IN_DRAFT });
@@ -216,6 +228,11 @@ export class FormulaWriting implements FormulaBlocks {
     return isFormula(held) ? held : null;
   }
 
+  /** Not a pinned copy of a row, which has the key of the row but cells of its own. */
+  private isInSheet(row: unknown): boolean {
+    return this.results.addressOf(row) !== null;
+  }
+
   private addressIn(row: unknown): number | null {
     return this.results.addressOf(row);
   }
@@ -227,13 +244,15 @@ export class FormulaWriting implements FormulaBlocks {
 
 /** How a formula of a row names a cell; `null` for one that it cannot. */
 function referenceTo(
-  { row, columnId }: FormulaPlace,
-  own: unknown,
+  { row, columnId, isInSheet }: OpenPlace,
+  own: OpenPlace,
   { rows, notation: { columns } }: WritingSheet<unknown>,
 ): string | null {
   const address = rows.addressOfSame(row);
-  const isOwnRow = row === own || (address !== null && address === rows.addressOfSame(own));
-  const isKnown = isOwnRow || (address !== null && rows.hasKeys);
+  const hasOwnAddress = address !== null && address === rows.addressOfSame(own.row);
+  // The object of the row may be another one since the field was opened.
+  const isOwnRow = row === own.row || (hasOwnAddress && isInSheet === own.isInSheet);
+  const isKnown = isOwnRow || (isInSheet && address !== null && rows.hasKeys);
   if (!isKnown || columns.every(({ id }) => id !== columnId)) {
     return null;
   }

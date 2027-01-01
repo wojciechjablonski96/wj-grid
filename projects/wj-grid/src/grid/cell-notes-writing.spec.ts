@@ -336,6 +336,18 @@ describe('open of wj-grid-notes (#892, D7)', () => {
     return isOpen;
   };
 
+  it('keeps the dialogs of the grid closed while its own is open (#991)', async () => {
+    const { host } = await showNotes((h) => {
+      canWrite(h);
+      h.city.set({ hideable: true, filterable: true });
+    });
+    expect(await open(host, 1, 'city')).toBe(true);
+    host.api.openColumnChooser();
+    host.api.openColumnFilter('city');
+    await settle();
+    expect(document.querySelectorAll('dialog[open]')).toHaveLength(1);
+  });
+
   it('opens the note of a row that is filtered out', async () => {
     const { host } = await showNotes((h) => {
       canWrite(h);

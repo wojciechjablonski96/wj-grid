@@ -267,6 +267,16 @@ export class CellTooltip<T> implements TooltipCommands {
     }
   }
 
+  /**
+   * The grid was drawn again, which may have moved the cell without a scroll (#991): a tooltip
+   * opened by focus follows it. The browser tells by itself what is under the pointer now.
+   */
+  onRender(): void {
+    if (this.tooltipCell && this.tooltipByFocus) {
+      this.onScroll();
+    }
+  }
+
   /** The pointer no longer waits for a tooltip; an open one stays. */
   private dropPendingShow(): void {
     clearTimeout(this.showTimer);

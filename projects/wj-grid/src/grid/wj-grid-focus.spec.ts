@@ -53,6 +53,7 @@ import { Person, people } from './testing/people';
       [density]="density()"
       [loading]="loading()"
       [error]="error()"
+      [growWithRows]="growWithRows()"
     >
       <p wjGridError><button type="button" id="retry">Retry</button></p>
     </wj-grid>
@@ -74,6 +75,7 @@ class FocusHost {
   readonly width = signal<number | null>(null);
   readonly withActions = signal(false);
   readonly withTooltips = signal(false);
+  readonly growWithRows = signal(false);
   /** The Name header's description (#451). */
   readonly nameDescription = signal<string | undefined>(undefined);
   readonly withQuiet = signal(false);
@@ -715,6 +717,29 @@ describe('WjGrid focus: truncated text', () => {
     expect(Math.abs(tip.top - anchor.bottom) < 8 || Math.abs(tip.bottom - anchor.top) < 8).toBe(
       true,
     );
+  });
+
+  /** From the bottom of the focused cell to its tooltip. */
+  const gap = (): number =>
+    tooltip().getBoundingClientRect().top - active().getBoundingClientRect().bottom;
+
+  it.each([false, true])('follows its cell when rows go, growWithRows %s (#991)', async (grows) => {
+    await setUp((host) => {
+      host.withTooltips.set(true);
+      host.growWithRows.set(grows);
+      host.rows.set(people(9));
+    });
+    await focusCell(cell(6, 1));
+    const before = gap();
+
+    // The rows above it that stay keep the scroll where it is.
+    host.rows.set(people(9).filter(({ id }) => id !== 2));
+    await settle();
+    await nextFrame();
+
+    expect(active()).toBe(cell(5, 1));
+    expect(open()).toBe(true);
+    expect(gap()).toBeCloseTo(before, 0);
   });
 
   it('closes a hover tooltip when the grid scrolls', async () => {

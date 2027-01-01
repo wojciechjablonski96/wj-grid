@@ -54,7 +54,7 @@ The filter across columns (#787):
 
 - `CombinedFiltering` (`combined-filtering.ts`), built with the `combinedFilter` model and a
   `CombinedFilteringPort`: the `CombinedFilterPort` the grid registers for the control, with
-  `apply(filter | null)`.
+  `apply(filter | null)` and `dialogOpens()`, by which the control says that its dialog is open.
 - `WjGridCombinedFilterBar` (`wj-grid-combined-filter-bar.ts`), selector `wj-grid-combined-filter`,
   public: a sibling of the grid. Inputs `for` (the grid, required) and `label`. The filter in words,
   how many conditions have no effect, the button that opens the dialog and the one that removes.
@@ -88,7 +88,7 @@ The filter across columns (#787):
 - Values that the app gives are followed while the dialog is open. A new one is checked when no set of
   values is there; one that goes and comes back is as the user left it.
 - Everything checked is no filter, or no set beside the conditions; nothing checked stops Apply.
-- The search is there from 10 values. At most 200 values are drawn, but Select all and Only these act on all the search finds.
+- The search is there from 10 values, and stays when they get fewer while the list is shown. At most 200 values are drawn, but Select all and Only these act on all the search finds.
 - A field of the filter row applies 300 ms after its last change, or on Enter. Leaving it applies
   nothing at that moment, but reads it again: some changes of a date send no event.
 - A field is rewritten only when its column's filter is not the one it wrote or was given last, or
@@ -96,7 +96,7 @@ The filter across columns (#787):
 - A value that cannot be read is a problem only on Enter or on leaving.
 - `QuickFiltering` is the only writer of `quickFilter` after a user action. Each write emits
   `stateChange`; only one that changes the words goes to the first page and is announced.
-- One dialog of the grid is open at a time.
+- One dialog of the grid is open at a time, that of the filter across columns included (#991).
 - `CombinedFiltering` is the only writer of `combinedFilter` after a user action. A write goes to the
   first page and is announced only when what takes effect changes.
 - The dialog across columns reads the filter and the columns when it opens, and keeps them. It writes

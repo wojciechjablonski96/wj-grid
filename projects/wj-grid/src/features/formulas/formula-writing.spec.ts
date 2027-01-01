@@ -3,7 +3,15 @@ import { WJ_GRID_FORMULAS_EN } from '../../core/i18n/formula-texts';
 import type { FormulaEntry, FormulaReading } from '../../core/logic/formula-writing';
 import { FormulaWriting } from './formula-writing';
 import { SheetResults } from './sheet-results';
-import { AMOUNT, type GivenSide, type Line, NAME, line, sheetSide } from './sheet-side.testing';
+import {
+  AMOUNT,
+  type GivenSide,
+  type Line,
+  NAME,
+  RATE,
+  line,
+  sheetSide,
+} from './sheet-side.testing';
 
 /* What people copy, fill and write (#887, D7, D9, D13, D15); on a grid: grid/formula-*.spec.ts. */
 
@@ -290,6 +298,29 @@ describe('FormulaWriting, for a press on a cell (#887, D20)', () => {
     const draft = writing.open(at(1));
     expect(draft.referenceTo(at(0), '=', AT_SIGN)).toBeNull();
     expect(draft.referenceTo(at(1, 'name'), '=', AT_SIGN)).toBe('[Name]');
+  });
+
+  it('has no address for a copy of a row, and no reference to it (#991)', () => {
+    const { rows, writing, at } = writingOf([line(1, 5), line(2, 1)]);
+    const copy = { ...rows()[0], amount: 7 };
+    const draft = writing.open(at(1));
+    expect(writing.addressOf(copy)).toBeNull();
+    expect(draft.referenceTo({ row: copy, columnId: 'amount' }, '=', AT_SIGN)).toBeNull();
+    rows.update(([first, second]) => [{ ...first }, second]);
+    expect(writing.addressOf(rows()[0])).toBe(1);
+    expect(draft.referenceTo(at(0), '=', AT_SIGN)).toBe('[Amount]1');
+  });
+
+  it('takes a copy of a row for another row than the original, when it writes in it (#991)', () => {
+    const rate = { ...RATE, value: ({ name }: Line) => Number(name) };
+    const { rows, writing, at } = writingOf([line(1, 5, '3')], { columns: [AMOUNT, rate] });
+    const copy = { ...rows()[0], name: '100' };
+    const draft = writing.open({ row: copy, columnId: 'amount' });
+    expect(draft.referenceTo({ row: copy, columnId: 'rate' }, '=', AT_SIGN)).toBe('[Rate]');
+    expect(draft.referenceTo(at(0, 'rate'), '=', AT_SIGN)).toBe('[Rate]1');
+    expect(draft.read('=[Rate] * 2').result).toBe(200);
+    const nextCopy = { ...copy };
+    expect(draft.referenceTo({ row: nextCopy, columnId: 'rate' }, '=', AT_SIGN)).toBe('[Rate]');
   });
 
   it('names the cells of a row outside the sheet only for that row', () => {
