@@ -983,7 +983,7 @@
             #rowLine
             aria-hidden="true"
             class="row-line"
-            [class.gliding]="rowMoving.line() === null"
+            [class.gliding]="line.kind === 'line' && rowMoving.line() === null"
             [class.inside]="line.kind === 'outline'"
             [class.slot]="line.kind === 'slot'"
             [style.--wj-grid-row-cover-internal.rem]="

@@ -240,6 +240,29 @@ describe('rowExchange: the line (#947, D10)', () => {
     await release();
   });
 
+  it('is at once an outline around a closed group', async () => {
+    await setUp((h) => {
+      h.two.rows.set(jobs('cde'));
+      h.two.groupBy.set(['team']);
+    });
+    const two = grids()[1];
+    const [group] = two.querySelectorAll<HTMLElement>('.sizer > .row');
+    group.querySelector<HTMLElement>('.row-group-toggle')!.click();
+    await settle();
+    await drag('a', rowOf('d', two), 0.8);
+    const line = lineIn(two)!;
+    const seen = transitionsOf(line);
+
+    const { left, top, height } = group.getBoundingClientRect();
+    await moveTo({ clientX: left + 100, clientY: top + height / 2 });
+
+    expect(lineIn(two)).toBe(line);
+    expect(line.classList).toContain('inside');
+    expect(line.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    expect(seen).toEqual([]);
+    await release();
+  });
+
   it('is at its place at once in the grid of the rows, where they make room', async () => {
     await setUp((h) => h.one.moveRows.set(true));
     const one = grids()[0];
