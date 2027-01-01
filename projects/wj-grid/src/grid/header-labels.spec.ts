@@ -218,19 +218,49 @@ describe('the label of a narrow column group (#964)', () => {
     expect(cell.getBoundingClientRect().right - button.right).toBeCloseTo(9, 0);
   });
 
-  it('never lies under the button while the group is scrolled away', async () => {
+  it('keeps more words on one line where there is room', async () => {
+    const host = await show('Price', { grouped: true, width: 15 });
+    host.groups.set([{ id: 'group', header: 'Sales in Europe' }]);
+    await settle();
+    const cell = groupCell('Sales in Europe');
+
+    const label = boxOf(cell, '.header-text');
+    expect(label.height).toBeLessThanOrEqual(20.5);
+    expect(boxOf(cell, '.group-toggle').left).toBeCloseTo(label.right, 0);
+  });
+
+  it('keeps a long word whole that has room without its buttons only', async () => {
     const host = await show('Price', { grouped: true, width: 30 });
+    host.groups.set([{ id: 'group', header: 'Electroencephalogram' }]);
+    await settle();
+    const word = boxOf(groupCell('Electroencephalogram'), '.header-text').width;
+    // 1.3125rem are the padding, the handle and the line; the button needs 1.5rem more.
+    const width = word / 16 + 1.3125 + 0.5;
+    host.columns.update(([first, ...others]) => [{ ...first, width }, ...others]);
+    await settle();
+
+    const cell = groupCell('Electroencephalogram');
+    expect(brokenWords(cell)).toEqual([]);
+    expect(isInside(cell, '.menu-glyph')).toBe(true);
+  });
+
+  it.each([
+    { width: 30, scrolls: [300, 380, 400, 420, 440] },
+    { width: 10, scrolls: [40, 60, 80, 100, 120] },
+    { width: 8, scrolls: [20, 40, 60, 80, 100] },
+  ])('never lies under the button of a group scrolled away, $width rem', async (shown) => {
+    const host = await show('Price', { grouped: true, width: shown.width });
     const last = { id: 'last', header: 'Last', field: 'age', width: 60 } as const;
     host.columns.update((columns) => [...columns, last]);
     await settle();
     const cell = groupCell('Europe');
 
-    for (const left of [300, 380, 400, 420, 440]) {
+    for (const left of shown.scrolls) {
       gridElement().scrollLeft = left;
       await settle();
       const label = boxOf(cell, '.group-label');
       expect(label.right, `${left}`).toBeLessThanOrEqual(boxOf(cell, '.menu-glyph').left + 0.5);
     }
-    expect(gridElement().scrollLeft).toBeGreaterThan(400);
+    expect(gridElement().scrollLeft).toBeCloseTo(shown.scrolls.at(-1)!, 0);
   });
 });

@@ -698,34 +698,36 @@
                   [attr.aria-keyshortcuts]="item.keyShortcuts"
                   [class]="item.className"
                 >
-                  <span class="group-label">
-                    @if (item.label; as label) {
-                      <!-- A label template is shown only: the cell's name stays its header (#451, D10). -->
-                      <span class="visually-hidden">{{ item.header }}</span>
-                      <span class="header-text" aria-hidden="true" inert>
-                        <ng-container
-                          [ngTemplateOutlet]="label"
-                          [ngTemplateOutletContext]="item.labelContext"
-                        />
-                      </span>
-                    } @else if (item.shortHeader !== null) {
-                      <!-- Shown only: the group keeps its name (#888, D9). -->
-                      <span class="visually-hidden">{{ item.header }}</span>
-                      <span class="header-text" aria-hidden="true">{{ item.shortHeader }}</span>
-                    } @else {
-                      <span class="header-text">{{ item.header }}</span>
-                    }
-                    @if (item.expanded !== null) {
-                      <!-- The keyboard toggles from the group cell (Enter, #264). -->
-                      <span
-                        class="group-toggle"
-                        data-wj-grid-no-sort
-                        aria-hidden="true"
-                        [class.open]="item.expanded"
-                        (click)="collapsing.toggle(item.groupId)"
-                        ><wj-grid-icon name="chevron-right"
-                      /></span>
-                    }
+                  <span class="group-text">
+                    <span class="group-label">
+                      @if (item.label; as label) {
+                        <!-- A label template is shown only: the cell's name stays its header (#451, D10). -->
+                        <span class="visually-hidden">{{ item.header }}</span>
+                        <span class="header-text" aria-hidden="true" inert>
+                          <ng-container
+                            [ngTemplateOutlet]="label"
+                            [ngTemplateOutletContext]="item.labelContext"
+                          />
+                        </span>
+                      } @else if (item.shortHeader !== null) {
+                        <!-- Shown only: the group keeps its name (#888, D9). -->
+                        <span class="visually-hidden">{{ item.header }}</span>
+                        <span class="header-text" aria-hidden="true">{{ item.shortHeader }}</span>
+                      } @else {
+                        <span class="header-text">{{ item.header }}</span>
+                      }
+                      @if (item.expanded !== null) {
+                        <!-- The keyboard toggles from the group cell (Enter, #264). -->
+                        <span
+                          class="group-toggle"
+                          data-wj-grid-no-sort
+                          aria-hidden="true"
+                          [class.open]="item.expanded"
+                          (click)="collapsing.toggle(item.groupId)"
+                          ><wj-grid-icon name="chevron-right"
+                        /></span>
+                      }
+                    </span>
                   </span>
                   @if (item.menu) {
                     <!-- The keyboard opens the menu from the group cell (Alt+ArrowDown, Shift+F10). -->

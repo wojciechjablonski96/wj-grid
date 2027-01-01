@@ -329,6 +329,7 @@
 
   // The control fills its cell, so there is nothing beside it to click (#273, D16).
   .filter-row .cell {
+    flex-wrap: nowrap;
     align-items: center;
     padding: 0.25rem;
   }

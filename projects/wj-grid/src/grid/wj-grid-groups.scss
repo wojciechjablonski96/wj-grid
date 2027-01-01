@@ -16,22 +16,35 @@
     // `clip`, not `hidden`: the cell is no scroll container, so its label can stick (§ 8). Only
     // inline: the cell grows with a wrapped label (#268, D10).
     overflow: clip visible;
-    container-type: inline-size;
     border: 0 solid tokens.$group-header-border-color;
     border-block-end-width: 1px;
     border-inline-end-width: 1px;
   }
 
-  // A wrapped label keeps the toggle on its first line (#268, D10).
-  // In a narrow group the toggle goes under it, as the buttons of a column do (#964).
-  .group-label {
+  // The room of the label: what the button of the menu leaves, or the whole line where the button
+  // goes under it (#964). The label sticks inside it, so it never slides under the button.
+  .group-text {
     display: flex;
     flex: 1 1 auto;
-    flex-wrap: wrap;
-    align-items: flex-start;
     width: min-content;
     min-width: 0;
-    max-width: max-content;
+  }
+
+  // A wrapped label keeps the toggle on its first line (#268, D10), unless its longest word needs
+  // the room of the toggle (#964).
+  .group-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    min-width: 0;
+
+    // The label is as wide as its content, so its text has the width of all its words here; only
+    // where a line ends depends on the longest one.
+    > .header-text {
+      flex-basis: min-content;
+      width: auto;
+      max-width: none;
+    }
   }
 
   // The columns of a group go out sideways, so its chevron points back when it is open.
@@ -61,20 +74,8 @@
 
   // The label of a scrolling group stays in view, past the stuck start side, while its cell is
   // partly scrolled away. Not that of a dragged group: sticky does not know of `translate`.
-  .group-cell:not(.stuck, .wj-grid-lifted) > .group-label {
+  .group-cell:not(.stuck, .wj-grid-lifted) .group-label {
     position: sticky;
     inset-inline-start: var(--wj-grid-pin-start-internal);
-  }
-
-  // With room for both, the label keeps out of the glyph of the menu by its margin, not by the
-  // glyph's room: so it stops before it while the group is scrolled away (#964).
-  @container (width >= 9rem) {
-    .group-label:has(+ .menu-room) {
-      margin-inline-end: 1.5rem;
-    }
-
-    .group-label + .menu-room {
-      display: contents;
-    }
   }
 }
