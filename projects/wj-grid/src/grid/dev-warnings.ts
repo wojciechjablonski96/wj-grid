@@ -900,7 +900,7 @@ function warnAfterFirstRender<T>(inputs: DevWarningInputs<T>): void {
     if (keep?.hideBelow !== undefined) {
       console.warn(
         `wj-grid: column "${keep.id}" never hides (it is the row header, or the first declared ` +
-          'column); ' +
+          'column that has data); ' +
           'its hideBelow is ignored.',
       );
     }

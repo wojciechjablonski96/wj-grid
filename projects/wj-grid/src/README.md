@@ -703,8 +703,8 @@ handle the keys inside their own popovers. The specs marked
   from the header, PageUp from a bottom row one page above the end of the data, and neither
   leaves the data rows for a pinned row.
 - The always-shown column (`alwaysShown`: the first `rowHeader` column, else the first declared
-  column) is never hidden; `hideBelow` hides a column below a grid width, then `visibility`
-  applies.
+  column that has data, so not one of the grid's own) is never hidden; `hideBelow` hides a column
+  below a grid width, then `visibility` applies.
 - `WjGridCellContext.column` and the `cellClass` column argument are the effective column;
   identity with the declared column is not guaranteed. `WjGridResolvedColumn.source` is internal
   and not covered.

@@ -103,10 +103,11 @@ export const IT_GROUPING_TEXTS: GroupingTexts = {
   showMoreOfGroup: 'Mostra altro',
   moreGroupsLoading: 'Caricamento di altri gruppi',
   moreGroupsFailed: 'Impossibile caricare altri gruppi',
-  groupsLoaded: (count, total) =>
-    total === null
-      ? `${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'gruppo caricato' : 'gruppi caricati'}`
-      : `${IT_NUMBER.format(count)} gruppi caricati su ${IT_NUMBER.format(total)}`,
+  groupsLoaded: (count, total) => {
+    const groups = IT_PLURAL.select(count) === 'one' ? 'gruppo caricato' : 'gruppi caricati';
+    const of = total === null ? '' : ` su ${IT_NUMBER.format(total)}`;
+    return `${IT_NUMBER.format(count)} ${groups}${of}`;
+  },
   rowGroupNotLoaded: 'Non tutte le righe di questo gruppo sono caricate',
   groupsPerPage: 'Gruppi per pagina',
   groupPageRangeSpoken: itGroupPageRangeSpoken,

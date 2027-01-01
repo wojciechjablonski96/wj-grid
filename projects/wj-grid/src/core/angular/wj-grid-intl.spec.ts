@@ -2,6 +2,7 @@ import { LOCALE_ID, effect } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { WjGridIntl } from './wj-grid-intl';
+import { WJ_GRID_CHART_EN, WJ_GRID_CHART_IT, type WjGridChartTexts } from '../i18n/chart-texts';
 import { WJ_GRID_EN, WJ_GRID_IT, WjGridTextSet } from '../i18n/wj-grid-texts';
 
 describe('WjGridIntl', () => {
@@ -167,5 +168,87 @@ describe('text sets', () => {
     expect(WJ_GRID_EN.texts.rowsLoaded(1, null)).toBe('1 row loaded');
     expect(WJ_GRID_IT.texts.rowsLoaded(1, null)).toBe('1 riga caricata');
     expect(WJ_GRID_IT.texts.rowsLoaded(2, null)).toBe('2 righe caricate');
+  });
+
+  it('counts one loaded row or group in the singular, also of a known total (#990)', () => {
+    const { rowsLoaded, groupsLoaded } = WJ_GRID_IT.texts;
+    expect([rowsLoaded(1, 200), rowsLoaded(50, 1200)]).toEqual([
+      '1 riga caricata su 200',
+      `50 righe caricate su ${(1200).toLocaleString('it')}`,
+    ]);
+    expect([groupsLoaded(1, 5), groupsLoaded(2, 5)]).toEqual([
+      '1 gruppo caricato su 5',
+      '2 gruppi caricati su 5',
+    ]);
+  });
+
+  it('speaks of a row without a name in whole sentences (#990)', () => {
+    const spoken = ({ texts }: WjGridTextSet) => [
+      texts.rowTreeOpened('', 3),
+      texts.rowTreeClosed(''),
+      texts.rowTreeLoad(''),
+      texts.rowTreeLoading(''),
+      texts.rowTreeFailed(''),
+      texts.rowTreeEmpty(''),
+      texts.rowTreeNoneMatch('', 1),
+      texts.rowMoveStarted('', 2, 9, null).split('.')[0],
+      texts.rowsMoved(''),
+      texts.rowMoveCancelled(''),
+      texts.rowsMovedTo('', 'Archivio'),
+    ];
+    expect(spoken(WJ_GRID_EN)).toEqual([
+      'Row open, 3 rows',
+      'Row closed',
+      'Load the rows',
+      'Loading the rows',
+      'Could not load the rows',
+      'No rows',
+      '1 row, none matches the filters',
+      'Moving the row, position 2 of 9',
+      'Row moved',
+      'Row not moved',
+      'Row moved to Archivio',
+    ]);
+    expect(spoken(WJ_GRID_IT)).toEqual([
+      'Riga aperta, 3 righe',
+      'Riga chiusa',
+      'Carica le righe',
+      'Caricamento delle righe',
+      'Impossibile caricare le righe',
+      'Nessuna riga',
+      '1 riga, nessuna corrisponde ai filtri',
+      'Spostamento della riga, posizione 2 di 9',
+      'Spostamento eseguito',
+      'Spostamento annullato',
+      'Spostamento in Archivio eseguito',
+    ]);
+  });
+
+  it('says the place of a row under one without a name (#990)', () => {
+    expect(WJ_GRID_EN.texts.rowPosition(2, 3, '')).toBe('position 2 of 3 under a row');
+    expect(WJ_GRID_IT.texts.rowPosition(2, 3, '')).toBe('posizione 2 di 3 sotto una riga');
+    expect(WJ_GRID_EN.texts.rowMoveStarted('', 2, null, '')).toContain('position 2 under a row.');
+    expect(WJ_GRID_IT.texts.rowMoveStarted('', 2, null, '')).toContain(
+      'posizione 2 sotto una riga.',
+    );
+  });
+
+  it('writes the counts of a chart as its language does (#990)', () => {
+    const counted = (words: WjGridChartTexts) => [
+      words.noPie.series(12000),
+      words.seriesShown(6, 12000),
+      words.placesShown(1, 12000),
+      words.placesShown(11000, 12000),
+      words.goneRows(1, 12000),
+      words.goneRows(11000, 12000),
+      words.goneColumns(1, 12000),
+      words.goneColumns(11000, 12000),
+      words.drawingInWords({ kind: '', series: [], count: 12000, first: '', last: '' }),
+    ];
+    for (const text of [...counted(WJ_GRID_CHART_EN), ...counted(WJ_GRID_CHART_IT)]) {
+      expect(text).not.toMatch(/\d{4}/);
+    }
+    expect(WJ_GRID_CHART_EN.goneRows(11000, 12000)).toContain('11,000 of 12,000 rows');
+    expect(WJ_GRID_CHART_IT.goneRows(11000, 12000)).toContain('11.000 righe su 12.000');
   });
 });

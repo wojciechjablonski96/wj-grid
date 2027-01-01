@@ -17,17 +17,33 @@ type MovingTexts = Pick<
   | 'rowsMovedTo'
 >;
 
+/** Where the position counts: a group by its label, or a row of a tree, which may have no name. */
+function enWithin(label: string | null): string {
+  if (label === null) {
+    return '';
+  }
+  return label ? ` in ${label}` : ' under a row';
+}
+
+function itWithin(label: string | null): string {
+  if (label === null) {
+    return '';
+  }
+  return label ? ` in ${label}` : ' sotto una riga';
+}
+
 function enPosition(position: number, total: number | null, group: string | null): string {
-  const inGroup = group === null ? '' : ` in ${group}`;
   const of = total === null ? '' : ` of ${EN_NUMBER.format(total)}`;
-  return `position ${EN_NUMBER.format(position)}${of}${inGroup}`;
+  return `position ${EN_NUMBER.format(position)}${of}${enWithin(group)}`;
 }
 
 function itPosition(position: number, total: number | null, group: string | null): string {
-  const inGroup = group === null ? '' : ` in ${group}`;
   const of = total === null ? '' : ` di ${IT_NUMBER.format(total)}`;
-  return `posizione ${IT_NUMBER.format(position)}${of}${inGroup}`;
+  return `posizione ${IT_NUMBER.format(position)}${of}${itWithin(group)}`;
 }
+
+/** ": Rossi" at the end of a sentence, nothing for a row without a name. */
+const itAfter = (name: string): string => (name ? `: ${name}` : '');
 
 export const EN_MOVING_TEXTS: MovingTexts = {
   menuMoveRow: 'Move row',
@@ -35,13 +51,13 @@ export const EN_MOVING_TEXTS: MovingTexts = {
   rowsToMove: (count) =>
     `${EN_NUMBER.format(count)} ${EN_PLURAL.select(count) === 'one' ? 'row' : 'rows'}`,
   rowMoveStarted: (name, position, total, group) =>
-    `Moving ${name}, ${enPosition(position, total, group)}. Arrows to move, Enter to confirm, Escape to cancel`,
+    `Moving ${name || 'the row'}, ${enPosition(position, total, group)}. Arrows to move, Enter to confirm, Escape to cancel`,
   rowPosition: enPosition,
-  rowsMoved: (name) => `${name} moved`.trim(),
-  rowMoveCancelled: (name) => `${name} not moved`.trim(),
+  rowsMoved: (name) => `${name || 'Row'} moved`,
+  rowMoveCancelled: (name) => `${name || 'Row'} not moved`,
   rowMoveOrdered: 'Remove the sort to move rows',
   menuMoveRowTo: (label) => `Move to ${label}`,
-  rowsMovedTo: (name, label) => `${name} moved to ${label}`.trim(),
+  rowsMovedTo: (name, label) => `${name || 'Row'} moved to ${label}`,
 };
 
 export const IT_MOVING_TEXTS: MovingTexts = {
@@ -50,11 +66,11 @@ export const IT_MOVING_TEXTS: MovingTexts = {
   rowsToMove: (count) =>
     `${IT_NUMBER.format(count)} ${IT_PLURAL.select(count) === 'one' ? 'riga' : 'righe'}`,
   rowMoveStarted: (name, position, total, group) =>
-    `Spostamento di ${name}, ${itPosition(position, total, group)}. Frecce per spostare, Invio per confermare, Esc per annullare`,
+    `Spostamento ${name ? `di ${name}` : 'della riga'}, ${itPosition(position, total, group)}. Frecce per spostare, Invio per confermare, Esc per annullare`,
   rowPosition: itPosition,
-  rowsMoved: (name) => `Spostamento eseguito: ${name}`,
-  rowMoveCancelled: (name) => `Spostamento annullato: ${name}`,
+  rowsMoved: (name) => `Spostamento eseguito${itAfter(name)}`,
+  rowMoveCancelled: (name) => `Spostamento annullato${itAfter(name)}`,
   rowMoveOrdered: "Togli l'ordinamento per spostare le righe",
   menuMoveRowTo: (label) => `Sposta in ${label}`,
-  rowsMovedTo: (name, label) => `Spostamento in ${label} eseguito: ${name}`,
+  rowsMovedTo: (name, label) => `Spostamento in ${label} eseguito${itAfter(name)}`,
 };
