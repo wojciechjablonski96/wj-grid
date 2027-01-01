@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="wj-grid: a data grid for Angular. Angular signals, keyboard first, 100,000 rows." width="100%">
+<img src="assets/banner.svg" alt="wj-grid: a data grid for Angular. Angular signals, pivot and charts, 100,000 rows." width="100%">
 
 [![npm](https://img.shields.io/npm/v/%40wojciechjablonski%2Fgrid-angular?logo=npm)](https://www.npmjs.com/package/@wojciechjablonski/grid-angular)
 [![CI](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml)
@@ -12,8 +12,8 @@
 ![WCAG 2.2 AA is the aim](https://img.shields.io/badge/aim-WCAG%202.2%20AA-2b5bb5)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 
-**Sort, filter, group, select, edit and export, in one Angular component.**<br>
-It works from the keyboard, on small screens and with 100,000 rows.
+**Pivot, charts, formulas, editing, Excel and PDF, in one Angular component.**<br>
+Free under the MIT licence, with no other library to add, and at ease with 100,000 rows.
 
 [Quick start](#quick-start) · [Features](#features) · [Guides and live examples](https://wojciechjablonski96.github.io/wj-grid/) · [Roadmap](docs/analysis/10-wj-grid.md)
 
@@ -32,8 +32,8 @@ It works from the keyboard, on small screens and with 100,000 rows.
 
 ## Why wj-grid
 
-- ⌨️ **Keyboard first.** One Tab stop, arrows between cells, a menu on every header. axe checks the grid
-  against the rules of WCAG 2.2 A and AA in every build.
+- 🧰 **All in one package.** Pivot, charts, formulas, trees, undo, Excel and PDF files: every feature is free,
+  under the MIT licence.
 - ⚡ **Fast with many rows.** Only the rows and columns in view are drawn. A benchmark on 50,000 rows runs on
   every change to the grid, and [its budgets](projects/wj-grid-bench/budgets.json) stop a slower one.
 - 🅰️ **Only Angular.** Signals, no zone.js, no other library to add: about 165 kB compressed.
@@ -41,6 +41,8 @@ It works from the keyboard, on small screens and with 100,000 rows.
   widths and selection are two-way bindings that you can save.
 - 🎨 **Your look.** CSS custom properties, light and dark, and a ready theme for Material 3.
 - 🌍 **Your language.** English and Italian included, any text can be replaced, and right to left works.
+- ♿ **Made for everyone.** Roles and names for assistive technology, every key documented, and axe checks
+  the grid against the rules of WCAG 2.2 A and AA in every build.
 
 ## A closer look
 

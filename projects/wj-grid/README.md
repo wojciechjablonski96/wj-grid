@@ -1,14 +1,14 @@
 <div align="center">
 
-<a href="https://wojciechjablonski96.github.io/wj-grid/"><img src="https://raw.githubusercontent.com/wojciechjablonski96/wj-grid/main/assets/banner.svg" alt="wj-grid: a data grid for Angular. Angular signals, keyboard first, 100,000 rows." width="100%"></a>
+<a href="https://wojciechjablonski96.github.io/wj-grid/"><img src="https://raw.githubusercontent.com/wojciechjablonski96/wj-grid/main/assets/banner.svg" alt="wj-grid: a data grid for Angular. Angular signals, pivot and charts, 100,000 rows." width="100%"></a>
 
 [![npm](https://img.shields.io/npm/v/%40wojciechjablonski%2Fgrid-angular?logo=npm)](https://www.npmjs.com/package/@wojciechjablonski/grid-angular)
 [![CI](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml)
 ![Angular 21 or 22](https://img.shields.io/badge/Angular-21%20%7C%2022-0F0F11?logo=angular&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue)](https://github.com/wojciechjablonski96/wj-grid/blob/main/LICENSE)
 
-**Sort, filter, group, select, edit and export, in one Angular component.**<br>
-It works from the keyboard, on small screens and with 100,000 rows.
+**Pivot, charts, formulas, editing, Excel and PDF, in one Angular component.**<br>
+Free under the MIT licence, with no other library to add, and at ease with 100,000 rows.
 
 [Guides and live examples](https://wojciechjablonski96.github.io/wj-grid/) · [Your first grid](https://wojciechjablonski96.github.io/wj-grid/start/first-grid/) · [Changelog](https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/CHANGELOG.md) · [GitHub](https://github.com/wojciechjablonski96/wj-grid)
 
@@ -21,14 +21,16 @@ It works from the keyboard, on small screens and with 100,000 rows.
 
 ## Why wj-grid
 
-- ⌨️ **Keyboard first.** One Tab stop, arrows between cells, a menu on every header. Every build is
-  checked with axe against the rules of WCAG 2.2 A and AA.
+- 🧰 **All in one package.** Pivot, charts, formulas, trees, undo, Excel and PDF files: every feature is free,
+  under the MIT licence.
 - ⚡ **Fast with many rows.** Only the rows and columns in view are drawn, and a benchmark stops a
   change that makes the grid slower.
 - 🅰️ **Only Angular.** Signals, no zone.js, no other library to add.
 - 🔒 **Your data stays yours.** The grid never changes your rows: edits come to you as events.
 - 🎨 **Your look.** CSS custom properties, light and dark, and a ready theme for Material 3.
 - 🌍 **Your language.** English and Italian included, any text can be replaced, and right to left works.
+- ♿ **Made for everyone.** Roles and names for assistive technology, and every build is checked with axe
+  against the rules of WCAG 2.2 A and AA.
 
 ## Install
 

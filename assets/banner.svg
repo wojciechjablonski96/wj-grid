@@ -15,7 +15,7 @@
 <text x="96" y="334" font-size="30" fill="#c7d2fe">A data grid for Angular.</text>
 <g font-size="18" font-weight="600" fill="#eef0ff">
 <rect x="96" y="376" width="188" height="42" rx="21" fill="#4f46e5" fill-opacity="0.22" stroke="#a5b4fc" stroke-opacity="0.55"/><text x="190" y="403" text-anchor="middle">Angular signals</text>
-<rect x="298" y="376" width="172" height="42" rx="21" fill="#4f46e5" fill-opacity="0.22" stroke="#a5b4fc" stroke-opacity="0.55"/><text x="384" y="403" text-anchor="middle">Keyboard first</text>
+<rect x="298" y="376" width="172" height="42" rx="21" fill="#4f46e5" fill-opacity="0.22" stroke="#a5b4fc" stroke-opacity="0.55"/><text x="384" y="403" text-anchor="middle">Pivot and charts</text>
 <rect x="484" y="376" width="160" height="42" rx="21" fill="#4f46e5" fill-opacity="0.22" stroke="#a5b4fc" stroke-opacity="0.55"/><text x="564" y="403" text-anchor="middle">100,000 rows</text>
 </g>
 <g transform="translate(680 83)">
