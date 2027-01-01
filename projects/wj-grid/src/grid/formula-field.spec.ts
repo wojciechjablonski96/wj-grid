@@ -194,7 +194,7 @@ describe('what the field keeps (#887, D15)', () => {
     await show();
     await on('Total', 4, '{Enter}');
     expect(field().value).toBe('=[Price]"R-9"');
-    expect(description(field())).toBe('There is no row “R-9”');
+    expect(description(field())).toBe('There is no row “R-9”; texts are joined with &');
     expect(field().getAttribute('aria-invalid')).toBe('true');
     await press('{Enter}');
     expect(area()).toBeNull();

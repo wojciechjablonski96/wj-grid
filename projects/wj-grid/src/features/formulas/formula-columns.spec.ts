@@ -83,7 +83,7 @@ describe('formulaColumns (#887, D23)', () => {
   });
 
   it.each([
-    ['=[rate]"9"', 'there is no row “9”'],
+    ['=[rate]"9"', 'there is no row “9”; texts are joined with &'],
     ['=[double] * 2', '“Double” is a calculated column'],
     ['=[amount]"2"', 'this formula reads itself'],
     ['=[amount]"3"', 'Amount]3 cannot be calculated'],

@@ -101,7 +101,11 @@ describe('FormulaWriting, for a block', () => {
   it('copies a key without a row as it is, with its error', () => {
     const { at, lifted, block } = writingOf([line(1, '=[amount]"8"'), line(2, 1)]);
     expect(block({ ...at(1), content: lifted(0) })).toMatchObject([
-      { stored: '=[amount]"8"', result: null, problem: { text: 'There is no row “8”' } },
+      {
+        stored: '=[amount]"8"',
+        result: null,
+        problem: { text: 'There is no row “8”; texts are joined with &' },
+      },
     ]);
   });
 
@@ -193,7 +197,7 @@ describe('FormulaWriting, for a field', () => {
     expect(draft.read('=[Amount]2')).toEqual({
       stored: null,
       result: null,
-      problem: { text: 'There is no row “2”', start: 1, end: 10 },
+      problem: { text: 'There is no row “2”; texts are joined with &', start: 1, end: 10 },
     });
   });
 
@@ -203,7 +207,11 @@ describe('FormulaWriting, for a field', () => {
     rows.update(([first]) => [first]);
     const { stored, problem } = draft.read('=[Amount]"8" + [Amount]2');
     expect(stored).toBeNull();
-    expect(problem).toEqual({ text: 'There is no row “2”', start: 15, end: 24 });
+    expect(problem).toEqual({
+      text: 'There is no row “2”; texts are joined with &',
+      start: 15,
+      end: 24,
+    });
   });
 
   it('keeps the addresses of the moment it was opened, until it is closed', () => {

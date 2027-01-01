@@ -36,7 +36,8 @@ describe('readWritten (#887, D13, D15)', () => {
   it.each([
     ['=[price]', 'There is no column “price”', '[price]'],
     ['=[Net]4', 'There is no row 4', '4'],
-    ['=[Net] + [Net]"R-9"', 'There is no row “R-9”', '"R-9"'],
+    ['=[Net] + [Net]"R-9"', 'There is no row “R-9”; texts are joined with &', '"R-9"'],
+    ['=[Net]" kg"', 'There is no row “ kg”; texts are joined with &', '" kg"'],
     ['=[Margin]', '“Margin” is a calculated column, which formulas cannot use', '[Margin]'],
     ['=', 'The formula is empty', ''],
   ])('says what is wrong in %s, and where', (text, message, part) => {
@@ -47,7 +48,7 @@ describe('readWritten (#887, D13, D15)', () => {
     const known = new Set(['R-9']);
     expect(read('=[Net]"R-9"', { known })).toMatchObject({ stored: '=[net]"R-9"' });
     expect(faultOf('=[Net]"R-9" + [Net]"R-8"', { known })).toEqual([
-      'There is no row “R-8”',
+      'There is no row “R-8”; texts are joined with &',
       '"R-8"',
     ]);
   });
