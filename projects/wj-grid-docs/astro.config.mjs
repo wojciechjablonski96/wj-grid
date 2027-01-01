@@ -19,7 +19,7 @@ const sharedPicture = [
   meta('og:image:height', '630'),
   meta(
     'og:image:alt',
-    'The Angular data grid you can work without a mouse, over a grid of sales in groups',
+    'The Angular data grid with pivot, charts and formulas, over a grid of sales in groups',
   ),
 ];
 

@@ -7,7 +7,7 @@ How to set up this repository, what is in it, and where it comes from. To use th
 
 | Project                                                      | What                                         |
 | ------------------------------------------------------------ | -------------------------------------------- |
-| [`wj-grid`](../projects/wj-grid/README.md)                   | The library                                  |
+| [`wj-grid`](../projects/wj-grid/PACKAGE.md)                  | The library                                  |
 | [`wj-grid-docs`](../projects/wj-grid-docs/README.md)         | The documentation site; a package of its own |
 | [`wj-grid-examples`](../projects/wj-grid-examples/README.md) | The live examples of the documentation       |
 | [`wj-grid-bench`](../projects/wj-grid-bench/README.md)       | The app that measures the performance        |

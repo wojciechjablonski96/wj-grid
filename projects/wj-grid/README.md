@@ -1,145 +1,150 @@
-# wj-grid
+<div align="center">
 
-## System Overview
+<a href="https://wojciechjablonski96.github.io/wj-grid/"><img src="https://raw.githubusercontent.com/wojciechjablonski96/wj-grid/main/assets/banner.svg" alt="wj-grid: a data grid for Angular. Angular signals, pivot and charts, 100,000 rows." width="100%"></a>
 
-The Angular data grid `@wojciechjablonski/grid-angular`; roadmap in [`docs/analysis/10-wj-grid.md`].
-Source in `src/`, entry point `src/public-api.ts`, which exports:
+[![npm](https://img.shields.io/npm/v/%40wojciechjablonski%2Fgrid-angular?logo=npm)](https://www.npmjs.com/package/@wojciechjablonski/grid-angular)
+[![CI](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/wojciechjablonski96/wj-grid/actions/workflows/ci.yml)
+![Angular 21 or 22](https://img.shields.io/badge/Angular-21%20%7C%2022-0F0F11?logo=angular&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue)](https://github.com/wojciechjablonski96/wj-grid/blob/main/LICENSE)
 
-- the grid, `WjGrid`, and its templates: `WjGridCard`, `WjGridRowDetail`, `WjGridFullWidthRow` and
-  `WjGridRowGroupLabel`;
-- the components beside it: `WjGridPaginator`, `WjGridQuickFilter`, `WjGridFind`, `WjGridNotes`,
-  `WjGridCalculatedColumns`, `WjGridFormulas`, `WjGridPivotPanel`, `WjGridChart`, `WjGridCombinedFilterBar`, `WjGridSortControl`, `WjGridStatusBar` and `WjGridSidePanel`;
-- a small chart for its cells, `WjGridSparkline`, with `wjGridSparklineText` for its words;
-- the texts: `WjGridIntl`, `WJ_GRID_EN` and `WJ_GRID_IT`;
-- functions for the app: `wjGridRemoteRows`, `wjGridDraft`, `wjGridChangeRows`, `wjGridMoveRows`,
-  `wjGridCsv`, `wjGridXlsx`, `wjGridPdf`, `wjGridPrint`, `wjGridDownload` and `wjGridStateSchema`;
-- the public types.
+**Pivot, charts, formulas, editing, Excel and PDF, in one Angular component.**<br>
+Free under the MIT licence, with no other library to add, and at ease with 100,000 rows.
 
-ng-packagr builds it into `dist/wj-grid` (`ng-package.json`);
-`theme/material.scss` ships alongside as a stylesheet.
+[Guides and live examples](https://wojciechjablonski96.github.io/wj-grid/) · [Your first grid](https://wojciechjablonski96.github.io/wj-grid/start/first-grid/) · [Changelog](https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/CHANGELOG.md) · [GitHub](https://github.com/wojciechjablonski96/wj-grid)
 
-## Usage
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/wojciechjablonski96/wj-grid/main/assets/full-grid-dark.png">
+  <img src="https://raw.githubusercontent.com/wojciechjablonski96/wj-grid/main/assets/full-grid-light.png" alt="A thousand products in groups by region, with the units and the revenue of each group added up. The first group is open: states as coloured labels, small trend lines, and two rows selected." width="100%">
+</picture>
+
+## Why wj-grid
+
+- 🧰 **All in one package.** Pivot, charts, formulas, trees, undo, Excel and PDF files: every feature is free,
+  under the MIT licence.
+- ⚡ **Fast with many rows.** Only the rows and columns in view are drawn, and a benchmark stops a
+  change that makes the grid slower.
+- 🅰️ **Only Angular.** Signals, no zone.js, no other library to add.
+- 🔒 **Your data stays yours.** The grid never changes your rows: edits come to you as events.
+- 🎨 **Your look.** CSS custom properties, light and dark, and a ready theme for Material 3.
+- 🌍 **Your language.** English and Italian included, any text can be replaced, and right to left works.
+- ♿ **Made for everyone.** Roles and names for assistive technology, and every build is checked with axe
+  against the rules of WCAG 2.2 A and AA.
+
+## Install
+
+```sh
+npm install @wojciechjablonski/grid-angular
+```
+
+| wj-grid | Angular  |
+| ------- | -------- |
+| 1.x     | 21 or 22 |
+
+## Quick start
+
+Describe the columns, and give the grid your rows:
 
 ```ts
+import { Component, signal } from '@angular/core';
 import { WjGrid, type WjGridColumn, type WjGridSortKey } from '@wojciechjablonski/grid-angular';
 
+interface Person {
+  id: number;
+  name: string;
+  hired: string;
+  hours: number;
+}
+
 @Component({
+  selector: 'app-people',
   imports: [WjGrid],
   template: `
     <wj-grid
+      growWithRows
+      ariaLabel="People"
       [columns]="columns"
       [rows]="people()"
-      [rowId]="idOf"
+      [rowId]="personId"
       [(sort)]="sort"
-      [(widths)]="widths"
-      reorderColumns
-      pinColumns
-      ariaLabel="People"
     />
   `,
 })
 export class People {
-  readonly people = input.required<readonly Person[]>();
-  readonly columns: readonly WjGridColumn<Person>[] = [
-    { id: 'name', header: 'Name', field: 'name', sortable: true, rowHeader: true },
-    { id: 'born', header: 'Born', field: 'born', type: 'date', sortable: true },
+  protected readonly people = signal<readonly Person[]>([
+    { id: 1, name: 'Amara Osei', hired: '2017-03-06', hours: 38 },
+    { id: 2, name: 'Bruno Keller', hired: '2021-09-13', hours: 40 },
+  ]);
+  protected readonly sort = signal<readonly WjGridSortKey[]>([]);
+
+  protected readonly columns: readonly WjGridColumn<Person>[] = [
+    { id: 'name', header: 'Name', field: 'name', rowHeader: true, sortable: true },
+    { id: 'hired', header: 'Hired', field: 'hired', type: 'date', sortable: true },
+    { id: 'hours', header: 'Hours', field: 'hours', type: 'number', sortable: true },
   ];
-  readonly idOf = (p: Person) => p.id;
-  readonly sort = signal<readonly WjGridSortKey[]>([]);
-  readonly widths = signal<Readonly<Record<string, number>>>({});
+  protected readonly personId = (person: Person): number => person.id;
 }
 ```
 
-- Start: [introduction] and [first grid], in five minutes. The [documentation site] has all the
-  guides, with live examples.
-- Inputs, models and outputs: `columns` and `rows` are required; the features are off
-  by default. In a grid that groups its rows, groups start open (`rowGroupsOpenByDefault`) and, with
-  `rowSelection="multiple"`, have a checkbox (`rowGroupSelection`). All of them, with every other export, are in [`etc/wj-grid.api.md`].
-- Columns: how to define, size, pin, move, group and choose them is in the guides,
-  [`columns/`].
-- Rows: how to sort, filter, search, select, group, pin and move them, trees, details, heights and
-  cards, is in the guides too, [`rows/`].
-- Cells: templates, long texts, cells over rows and columns, marking, copying, colours, menus and
-  tooltips are in [`cells/`]. How to edit, check, undo and save is in [`editing/`].
-- Data: loading, pages, rows that change, rows of a server, many rows and the API are in [`data/`].
-  The sort control, the status bar and the side panel are in [`beside/`]; Excel, CSV, PDF, print,
-  the saved state and language models are in [`out/`].
-- Texts: English by default. `inject(WjGridIntl).use(WJ_GRID_IT)` switches them at runtime, and
-  `use(WJ_GRID_EN, overrides)` replaces some of them. A text set written in full needs every text
-  of `WjGridTexts`, so also those a new version adds; one that begins with `...WJ_GRID_EN.texts`
-  has them in English.
-- Accessibility: every key, right to left, and what is checked are in [`accessibility/`].
-- Theme: set the `--wj-grid-*` properties, or import `theme/material.scss` in an app that uses
-  Material 3.
+For a long list, leave out `growWithRows` and give the grid a height: it then draws only the rows in
+view. [Your first grid](https://wojciechjablonski96.github.io/wj-grid/start/first-grid/) goes on from here.
 
-## What is stable
+## Features
 
-Only a new major version may break an app; the changelog and [What is stable] say what to write
-instead.
+What you do not ask for is not there: a column sorts when it is `sortable`, filters when it is
+`filterable`.
 
-- **You can rely on** the exports, selectors, inputs, outputs and slots, their defaults, the names of
-  the `--wj-grid-*` properties, the keys of `WjGridTexts`, and the keyboard. To style states: the
-  classes `top-unstuck` and `bottom-unstuck` on the grid, and `aria-sort`, `aria-expanded` and
-  `data-pin` on headers.
-- **You cannot rely on** the other class names and the elements in the grid, `-internal` properties,
-  the exact colours and sizes, the words of the texts, or on extending the classes.
-- **A saved state** is read by every later version of the same major version, and by the next one.
-- **A deprecated name** works until the next major version.
+- **Columns:** [size](https://wojciechjablonski96.github.io/wj-grid/columns/size/), [pin](https://wojciechjablonski96.github.io/wj-grid/columns/pin/), [move](https://wojciechjablonski96.github.io/wj-grid/columns/move/), [group](https://wojciechjablonski96.github.io/wj-grid/columns/group/) and [hide](https://wojciechjablonski96.github.io/wj-grid/columns/choose/) them.
+- **Rows:** [sort](https://wojciechjablonski96.github.io/wj-grid/rows/sort/), [filter](https://wojciechjablonski96.github.io/wj-grid/rows/filter/), [search](https://wojciechjablonski96.github.io/wj-grid/rows/search/), [select](https://wojciechjablonski96.github.io/wj-grid/rows/select/), [group](https://wojciechjablonski96.github.io/wj-grid/rows/group/) and [pivot](https://wojciechjablonski96.github.io/wj-grid/rows/pivot/) them, as [trees](https://wojciechjablonski96.github.io/wj-grid/rows/tree/), with [details](https://wojciechjablonski96.github.io/wj-grid/rows/details/), or as [cards](https://wojciechjablonski96.github.io/wj-grid/rows/cards/) on small screens.
+- **Cells:** [your templates](https://wojciechjablonski96.github.io/wj-grid/cells/template/), [ranges](https://wojciechjablonski96.github.io/wj-grid/cells/select/) to [copy and paste](https://wojciechjablonski96.github.io/wj-grid/cells/copy/), [charts](https://wojciechjablonski96.github.io/wj-grid/cells/chart/) of them, [menus](https://wojciechjablonski96.github.io/wj-grid/cells/menu/) and [notes](https://wojciechjablonski96.github.io/wj-grid/cells/notes/).
+- **Editing:** [editors](https://wojciechjablonski96.github.io/wj-grid/editing/edit/) for each type and [your own](https://wojciechjablonski96.github.io/wj-grid/editing/editor/), [checks](https://wojciechjablonski96.github.io/wj-grid/editing/check/), [formulas](https://wojciechjablonski96.github.io/wj-grid/editing/formulas/) and [undo](https://wojciechjablonski96.github.io/wj-grid/editing/undo/).
+- **Data:** [pages](https://wojciechjablonski96.github.io/wj-grid/data/pages/), [rows of a server](https://wojciechjablonski96.github.io/wj-grid/data/server/), and [rows that change](https://wojciechjablonski96.github.io/wj-grid/data/changing/) while they are shown.
+- **Out:** [Excel and CSV](https://wojciechjablonski96.github.io/wj-grid/out/files/), [PDF](https://wojciechjablonski96.github.io/wj-grid/out/pdf/), [print](https://wojciechjablonski96.github.io/wj-grid/out/print/), and [the state](https://wojciechjablonski96.github.io/wj-grid/out/state/) of the grid, to save and give back.
 
-## Subdirectories & System Boundaries
+<table>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/wojciechjablonski96/wj-grid/main/assets/pivot-light.png" alt="Items ordered, with the cities as rows, the quarters as columns and totals on both sides."><br><b>Pivoting</b> by the fields you choose</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/wojciechjablonski96/wj-grid/main/assets/chart-light.png" alt="The revenues of four products are marked in the grid, and a chart below draws them as columns."><br><b>A chart</b> of the cells you mark</td>
+</tr>
+<tr>
+<td width="50%"><img src="https://raw.githubusercontent.com/wojciechjablonski96/wj-grid/main/assets/filter-light.png" alt="A row of filters under the headers: only products of at least 20 euros are shown."><br><b>Filters</b> under the headers, or in a dialog</td>
+<td width="50%"><img src="https://raw.githubusercontent.com/wojciechjablonski96/wj-grid/main/assets/side-panel-light.png" alt="A panel beside the grid lists the columns, to hide and to move, and the filters."><br><b>A side panel</b> for columns and filters</td>
+</tr>
+</table>
 
-- [src]: the architecture (owners, ports, event flows, keyboard map,
-  glossary). Its three layers have their own READMEs:
-  - [core]: public types, texts, pure logic and the contracts;
-  - [features]: one folder per interaction, each with its README;
-  - [grid]: the `WjGrid` component and the models it builds.
-- `theme/material.scss`: optional Material 3 values for the `--wj-grid-*` properties, in the
-  `wj-grid` cascade layer; no code.
+## Make it yours
 
-## Global Invariants
+Colours and sizes are [CSS custom properties](https://wojciechjablonski96.github.io/wj-grid/start/theme/):
 
-- The public API is exactly what `src/public-api.ts` exports; internal files can change in any
-  release.
-- Peers are `@angular/core` and `@angular/common` only, 21 or 22 (#842); the one dependency is `tslib`.
-- The grid imports nothing from the apps beside it, nor from an app that uses it.
-- Every user-facing string comes from `WjGridIntl` texts (`WJ_GRID_EN`, `WJ_GRID_IT` or the
-  consumer's overrides).
-- Every shipped style sits in the `wj-grid` cascade layer and reads `--wj-grid-*` properties.
+```css
+wj-grid {
+  --wj-grid-header-background: #eef2ff;
+  --wj-grid-cell-padding: 1rem;
+}
+```
 
-## Global Side Effects
+An application with Angular Material 3 has a theme ready:
 
-- None at import time. A rendered `WjGrid` writes only its own models, its DOM and live region (a
-  `WjGridPaginator` writes its own `pageIndex` and `pageSize`), its own popovers and dialogs, and the
-  clipboard when the user copies (see [src]). It never changes the rows: it asks the app to.
+```scss
+@use '@wojciechjablonski/grid-angular/theme/material';
+```
 
-## System Verification
+[Texts](https://wojciechjablonski96.github.io/wj-grid/start/language/) are in English until you choose Italian or write your own.
 
-- `grid/accessibility.spec.ts` checks the main parts of the grid with axe-core against WCAG 2.2 A and AA, left to right in light and right to left in dark (#293). A new part of the grid gets a scene there. It is not a test with a screen reader: those are in #638.
+## Good to know
 
-From the root:
+- **Stable.** Only a new major version may break your code: [what is stable](https://wojciechjablonski96.github.io/wj-grid/start/stability/).
+- **Accessibility.** The aim is WCAG 2.2 AA. It is tested with the keyboard in Chromium, Firefox and WebKit.
+  A full pass with a screen reader is still to be done: [what is checked](https://wojciechjablonski96.github.io/wj-grid/accessibility/checks/).
 
-- `ng test wj-grid`
-- `ng lint wj-grid`
-- `npm run build:grid`
+## Help and contributing
 
-Coding rules, measured and not: [CODING_STANDARDS.md].
+- A question: [Discussions](https://github.com/wojciechjablonski96/wj-grid/discussions/categories/q-a).
+- A bug or an idea: [open an issue](https://github.com/wojciechjablonski96/wj-grid/issues/new/choose).
+- A vulnerability: [in private](https://github.com/wojciechjablonski96/wj-grid/blob/main/SECURITY.md).
+- A pull request: [Contributing](https://github.com/wojciechjablonski96/wj-grid/blob/main/CONTRIBUTING.md) says how.
 
-[`docs/analysis/10-wj-grid.md`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/docs/analysis/10-wj-grid.md
-[`etc/wj-grid.api.md`]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/etc/wj-grid.api.md
-[documentation site]: https://wojciechjablonski96.github.io/wj-grid/
-[introduction]: https://wojciechjablonski96.github.io/wj-grid/start/introduction/
-[What is stable]: https://wojciechjablonski96.github.io/wj-grid/start/stability/
-[first grid]: https://wojciechjablonski96.github.io/wj-grid/start/first-grid/
-[`columns/`]: https://wojciechjablonski96.github.io/wj-grid/columns/define/
-[`rows/`]: https://wojciechjablonski96.github.io/wj-grid/rows/sort/
-[`cells/`]: https://wojciechjablonski96.github.io/wj-grid/cells/template/
-[`editing/`]: https://wojciechjablonski96.github.io/wj-grid/editing/edit/
-[`data/`]: https://wojciechjablonski96.github.io/wj-grid/data/states/
-[`beside/`]: https://wojciechjablonski96.github.io/wj-grid/beside/sort-control/
-[`out/`]: https://wojciechjablonski96.github.io/wj-grid/out/files/
-[`accessibility/`]: https://wojciechjablonski96.github.io/wj-grid/accessibility/keyboard/
-[src]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/README.md
-[core]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/core/README.md
-[features]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/features/README.md
-[grid]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/src/grid/README.md
-[CODING_STANDARDS.md]: https://github.com/wojciechjablonski96/wj-grid/blob/main/projects/wj-grid/CODING_STANDARDS.md
+## License
+
+[MIT](https://github.com/wojciechjablonski96/wj-grid/blob/main/LICENSE): free to use, in commercial products too.
