@@ -1,5 +1,5 @@
 import { WJ_GRID_EN, type WjGridColumn } from '@wojciechjablonski/grid-angular';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import { menuLabels, rightClick } from './testing/cell-menu';
 import {
   COSTS,
@@ -20,9 +20,11 @@ import {
   fakeDelays,
   gridElement,
   item,
+  keydown,
   press,
   settle,
 } from './testing/grid-dom';
+import { compose, endComposition } from './testing/input-method';
 
 /* The field for formulas (#887, D15), on a real grid. Row `i` of the data is `aria-rowindex` `i + 2`. */
 
@@ -150,6 +152,31 @@ describe('the field opens (#887, D15)', () => {
     expect(menuLabels()).not.toContain('Write formula…');
     await press('{Escape}');
     await on('Total', 2, '{Delete}');
+    expect(written()).toBeNull();
+  });
+});
+
+// Only Chromium lets a test compose a text as an input method does.
+describe.skipIf(server.browser !== 'chromium')('the field opened by an input method (#986)', () => {
+  it('leaves the formula when the composition is cancelled', async () => {
+    await show();
+    cellOf('Total', 2).focus();
+    keydown({ key: 'Process', keyCode: 229 });
+    await compose('n');
+    expect(field().value).toBe('n');
+    await compose('');
+    await press('{Enter}');
+    expect(area()).toBeNull();
+    expect(host.changes).toEqual([]);
+  });
+
+  it('clears the cell when the composed text is deleted again', async () => {
+    await show();
+    cellOf('Total', 2).focus();
+    keydown({ key: 'Process', keyCode: 229 });
+    await compose('4');
+    await endComposition('4');
+    await press('{Backspace}{Enter}');
     expect(written()).toBeNull();
   });
 });

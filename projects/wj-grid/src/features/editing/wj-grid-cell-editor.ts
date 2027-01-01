@@ -54,7 +54,7 @@ export class WjGridCellEditor implements EditorField {
 
   protected readonly panelElement = computed(() => this.panel()?.nativeElement);
 
-  /** Some text was in the field since typing opened it. */
+  /** Some text was written since typing opened the field; one that is still composed is not yet. */
   private isWritten = false;
 
   constructor() {
@@ -77,7 +77,7 @@ export class WjGridCellEditor implements EditorField {
     if (control instanceof HTMLInputElement && control.type === 'checkbox') {
       return control.indeterminate ? '' : String(control.checked);
     }
-    if (this.isTyped() && !this.isWritten) {
+    if (this.isTyped() && !this.isWritten && control.value === '') {
       return undefined;
     }
     return control.validity.badInput ? null : control.value;
@@ -90,10 +90,17 @@ export class WjGridCellEditor implements EditorField {
     }
   }
 
-  protected onInput(): void {
-    // A cancelled composition leaves nothing.
-    this.isWritten ||= this.control().nativeElement.value !== '';
+  protected onInput(event: Event): void {
+    // A composition can still be cancelled, and leaves nothing then.
+    if (!(event as InputEvent).isComposing) {
+      this.noteWritten();
+    }
     this.typed.emit();
+  }
+
+  /** Called when a composition ends too: not every browser sends an `input` after it. */
+  protected noteWritten(): void {
+    this.isWritten ||= this.control().nativeElement.value !== '';
   }
 
   /** The large text lies on the cell, not under it. */

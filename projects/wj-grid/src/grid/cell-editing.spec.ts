@@ -1,6 +1,6 @@
 import { Component, computed, signal, type TemplateRef, viewChild } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import {
   WjGrid,
   type WjGridCellContext,
@@ -19,6 +19,7 @@ import {
   settle,
   useGrid,
 } from './testing/grid-dom';
+import { compose, endComposition } from './testing/input-method';
 import { mouseDown, release } from './testing/mouse';
 
 /* Editing a cell (#279). Ada is row 2, Bob row 3, Cleo row 4. */
@@ -523,6 +524,55 @@ describe('editing a cell (#279): ending', () => {
     await on(2, NAME);
     await press('{F2}Zoe{Enter}');
     await vi.waitFor(() => expect(announcement()).toBe('Changed'));
+  });
+});
+
+// Only Chromium lets a test compose a text as an input method does.
+describe.skipIf(server.browser !== 'chromium')('editing a cell (#986): an input method', () => {
+  it.each([
+    ['a text', NAME],
+    ['a number', HOURS],
+    ['a large text', NOTES],
+  ])('a composition that is cancelled after some letters leaves %s', async (_, column) => {
+    await setUp();
+    await on(2, column);
+    keydown({ key: 'Process', keyCode: 229 });
+    await compose('n');
+    expect(field()!.value).toBe('n');
+    await compose('');
+    outside().focus();
+    await settle();
+    expect(host.events).toEqual([]);
+  });
+
+  it('a composed text is written', async () => {
+    await setUp();
+    await on(2, NAME);
+    keydown({ key: 'Process', keyCode: 229 });
+    await compose('n');
+    await endComposition('に');
+    await press('{Enter}');
+    expect(values()).toEqual(['に']);
+  });
+
+  it('a composed text that is deleted again clears the cell', async () => {
+    await setUp();
+    await on(2, NAME);
+    keydown({ key: 'Process', keyCode: 229 });
+    await compose('n');
+    await endComposition('に');
+    await press('{Backspace}{Enter}');
+    expect(values()).toEqual(['']);
+  });
+
+  it('a composition that is cancelled after a text was deleted clears the cell', async () => {
+    await setUp();
+    await on(2, NAME);
+    await press('a{Backspace}');
+    await compose('n');
+    await compose('');
+    await press('{Enter}');
+    expect(values()).toEqual(['']);
   });
 });
 

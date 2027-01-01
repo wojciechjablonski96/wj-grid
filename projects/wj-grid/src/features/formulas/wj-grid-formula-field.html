@@ -12,7 +12,8 @@
     [attr.aria-label]="label()"
     [attr.aria-invalid]="line.isWrong ? 'true' : null"
     [attr.aria-describedby]="lineId()"
-    (input)="field().onInput(control.value)"
+    (input)="onInput($event)"
+    (compositionend)="field().onInput(control.value)"
   ></textarea>
   <p
     class="line"

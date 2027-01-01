@@ -71,6 +71,10 @@ export class WjGridFormulaField implements FormulaControl, OnInit {
     return control.value;
   }
 
+  protected onInput(event: Event): void {
+    this.field().onInput(this.control().nativeElement.value, (event as InputEvent).isComposing);
+  }
+
   /**
    * Writes over what is selected, as typing does: after `setRangeText` Ctrl+Z would do nothing, and
    * no other call keeps it. It writes where the focus is.

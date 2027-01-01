@@ -41,6 +41,8 @@ the new value with `cellsChange`. Design: `docs/designs/wj-grid-279-cell-editing
 
 - The grid writes no row: `cellsChange` with `source: 'edit'` and the row object of now; the app writes it.
 - A field that has what it started with is not read, so a value the control shows only in part stays exact.
+- In a field that typing opened, a composition that is cancelled leaves nothing written, so the cell keeps its value (D6); a text that was
+  written and then deleted clears it. The field for formulas does the same.
 - A cell whose value its control cannot carry whole is not editable here (`canEdit`).
 - The control is drawn and focused within the event that starts it: the browser writes the first character itself.
 - `validate` of the column (#280) is asked about every new value before it is sent; one it refuses is never sent.
