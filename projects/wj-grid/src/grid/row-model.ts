@@ -516,6 +516,19 @@ export class RowModel<T> {
   readonly firstIndex = computed(() => this.range()?.start ?? 0);
 
   /**
+   * How many of what is paged are before the first one displayed: of a server, the rows or the
+   * outermost groups or rows on the pages before its answer.
+   */
+  readonly countBefore = computed(() => {
+    const remote = this.inputs.remote();
+    if (remote === null) {
+      return this.firstIndex();
+    }
+    const answered = remote.answered();
+    return answered ? answered.page * answered.size : 0;
+  });
+
+  /**
    * The rows in displayed order, group rows among them (#285): the pager's range of what is shown,
    * else all of it (#269).
    */
@@ -613,9 +626,37 @@ export class RowModel<T> {
     return this.firstIndex() === 0;
   }
 
-  /** Where a data row is among those with it in a group or under a row; `null` without levels. */
+  /**
+   * Where a data row is among those with it in a group or under a row, on all the pages; `null`
+   * without levels.
+   */
   placeInLevel(index: number): TreePlace | null {
-    return this.levels().placeAt(this.firstIndex() + index);
+    const place = this.levels().placeAt(this.firstIndex() + index);
+    return place?.level === 1 && this.isServerPage() ? this.onAllPages(place) : place;
+  }
+
+  /** The place of an outermost group or row, from that on the page of a server (#988). */
+  private onAllPages({ level, position }: TreePlace): TreePlace {
+    return {
+      level,
+      position: position === null ? null : this.countBefore() + position,
+      count: this.topCountOnAllPages(),
+    };
+  }
+
+  /**
+   * How many outermost groups or rows a server has; `null` when it did not say, or said fewer than
+   * there are up to here, as when it lost some after it gave this page.
+   */
+  private topCountOnAllPages(): number | null {
+    const total = this.inputs.remote()?.count()?.total ?? null;
+    const upToHere = this.countBefore() + (this.topCount() ?? 0);
+    return total !== null && total >= upToHere ? total : null;
+  }
+
+  /** Whether the rows shown are one page of a server, not a list. */
+  private isServerPage(): boolean {
+    return this.inputs.remote()?.answered()?.isList === false;
   }
 
   /** The rows of a section, group rows among the data rows. */

@@ -190,6 +190,8 @@ the filters and the search of the user, which the server applies.
 - **D12. ARIA** as #785, D11. `aria-setsize` is the number of rows of a content that has ended, else `total`, else
   `childCount`, and `-1` when neither is known or the rows here have reached it. `aria-rowcount` is `-1` while a gap
   row is shown or the top rows go on.
+  Amended by #988: on a page of a paginator `aria-posinset` of a top row goes on from the pages before, as its
+  `aria-setsize` counts all of them; the size is `-1` when `total` is less than the top rows up to there.
 - **D13. Selection.** With `treeSelection="self"`, and with one row at a time, each row is by itself, as today. With
   `'descendants'`:
   - **A selected row stands for all that is in it,** here or not. So its key in `selectedKeys` tells the app that a

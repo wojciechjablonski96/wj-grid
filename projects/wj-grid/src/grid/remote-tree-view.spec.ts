@@ -26,6 +26,10 @@ const byName = (value: string): WjGridFilters => ({
 /** The text of a row that does not pass the filters. */
 const context = (name: string): string => `${name}, ${T.rowTreeNoMatch}`;
 
+/** What a row says of its place: which one it is, and of how many. */
+const placeOf = (text: string): readonly (string | null)[] =>
+  ['aria-posinset', 'aria-setsize'].map((name) => rowSaying(text).getAttribute(name));
+
 describe('remote tree: another question', () => {
   it('asks for the top, then again for what is open', async () => {
     const { host } = await showTree();
@@ -146,6 +150,64 @@ describe('remote tree: pages', () => {
     await serve(host);
     expect(shownRows()).toEqual(['Docs', 'Media', 'Photos', 'file 200', 'file 201']);
     expect(document.querySelector('wj-grid-paginator')!.textContent).toMatch(/1\D+2\D+4/);
+  });
+
+  it('counts the places of the rows at the top over all the pages (#988)', async () => {
+    const { host } = await showTree(inPages);
+    expect([placeOf('Docs'), placeOf('Media')]).toEqual([
+      ['1', '4'],
+      ['2', '4'],
+    ]);
+    host.pageIndex.set(1);
+    await settle();
+    await serve(host);
+    expect([placeOf('Nothing'), placeOf('readme')]).toEqual([
+      ['3', '4'],
+      ['4', '4'],
+    ]);
+  });
+
+  it('counts the rows under a row by themselves on every page (#988)', async () => {
+    const { host } = await showTree((one) => {
+      inPages(one);
+      one.pageSize.set(1);
+      one.pageIndex.set(1);
+    });
+    await serve(host);
+    await toggle('Media');
+    await serve(host);
+    expect([placeOf('Media'), placeOf('Photos'), placeOf('file 201')]).toEqual([
+      ['2', '4'],
+      ['1', '3'],
+      ['3', '3'],
+    ]);
+  });
+
+  it('does not say a size smaller than a place, when the server has fewer rows now (#988)', async () => {
+    const { host } = await showTree((one) => {
+      inPages(one);
+      one.pageIndex.set(1);
+    });
+    await serve(host);
+    host.remote.reload();
+    await settle();
+    await host.waiting()[0].answer({ rows: [], total: 2 });
+    expect([placeOf('Nothing'), placeOf('readme')]).toEqual([
+      ['3', '-1'],
+      ['4', '-1'],
+    ]);
+  });
+
+  it('does not say how many are at the top when the server did not (#988)', async () => {
+    const { host } = await showTree((one) => {
+      inPages(one);
+      one.hasTotals.set(false);
+    });
+    await serve(host);
+    expect([placeOf('Docs'), placeOf('Media')]).toEqual([
+      ['1', '-1'],
+      ['2', '-1'],
+    ]);
   });
 
   it('keeps an open row open when the user comes back', async () => {

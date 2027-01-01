@@ -1,6 +1,5 @@
-import { type Signal, computed } from '@angular/core';
+import { computed } from '@angular/core';
 import type { WjGridIntl } from '../core/angular/wj-grid-intl';
-import type { RemotePort } from '../core/contracts/remote-port';
 import { type NumberedTree, numberWidth, rowNumbers } from '../core/logic/row-numbers';
 import type { FormulaPlaces } from './formula-places';
 import type { RowModel } from './row-model';
@@ -9,10 +8,16 @@ import type { RowModel } from './row-model';
 export interface RowNumbersInputs<T> {
   readonly rowModel: Pick<
     RowModel<T>,
-    'firstIndex' | 'hasLevels' | 'hasTopEntries' | 'items' | 'rowCount' | 'shownItems' | 'treeRows'
+    | 'countBefore'
+    | 'firstIndex'
+    | 'hasLevels'
+    | 'hasTopEntries'
+    | 'items'
+    | 'rowCount'
+    | 'shownItems'
+    | 'treeRows'
   >;
   readonly rowKey: (row: T) => unknown;
-  readonly remote: Signal<Pick<RemotePort, 'answered'> | null>;
   /** Where formulas name the rows by their numbers (#887, D5). */
   readonly sheet: Pick<FormulaPlaces, 'addressOf' | 'hasAddresses' | 'lastAddress'>;
   readonly intl: Pick<WjGridIntl, 'locale'>;
@@ -58,19 +63,11 @@ export class RowNumbers<T> {
     });
   });
 
-  /** How many rows are before the first one shown: of a server, on the pages before its answer. */
-  private readonly before = computed(() => {
-    const remote = this.inputs.remote();
-    if (remote === null) {
-      return this.inputs.rowModel.firstIndex();
-    }
-    const answered = remote.answered();
-    return answered ? answered.page * answered.size : 0;
-  });
-
   /** The largest number known here. */
   private readonly last = computed(
-    () => this.inLevels()?.last ?? this.before() + this.inputs.rowModel.items().length,
+    () =>
+      this.inLevels()?.last ??
+      this.inputs.rowModel.countBefore() + this.inputs.rowModel.items().length,
   );
 
   constructor(private readonly inputs: RowNumbersInputs<T>) {}
@@ -91,10 +88,10 @@ export class RowNumbers<T> {
     const { rowModel } = this.inputs;
     const inLevels = this.inLevels();
     if (inLevels === null) {
-      return this.before() + index + 1;
+      return rowModel.countBefore() + index + 1;
     }
     // How many rows are in the groups, or under the rows, of the pages before a server does not say.
-    const isUnknown = rowModel.hasTopEntries() && this.before() > 0;
+    const isUnknown = rowModel.hasTopEntries() && rowModel.countBefore() > 0;
     return isUnknown ? null : (inLevels.numbers[rowModel.firstIndex() + index] ?? null);
   }
 }

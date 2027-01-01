@@ -36,6 +36,10 @@ async function pressButton(name: string): Promise<void> {
 const paginatorText = (): string =>
   document.querySelector('wj-grid-paginator')!.textContent!.trim().replace(/\s+/g, ' ');
 
+/** What a row says of its place: which one it is, and of how many. */
+const placeOf = (text: string): readonly (string | null)[] =>
+  ['aria-posinset', 'aria-setsize'].map((name) => rowSaying(text).getAttribute(name));
+
 /** The groups whose rows were asked for since `from`. */
 const askedSince = ({ calls }: GroupServerHost, from: number): readonly string[] =>
   calls.slice(from).map(({ kind, of, request }) => `${kind} ${[...of, request.pageIndex].join()}`);
@@ -176,6 +180,42 @@ describe('remote row groups: pages', () => {
     expect(paginatorText()).toContain(T.groupsPerPage);
     expect(paginatorText()).toContain(T.pageRange(1, 2, 3));
     expect(host.remote.total()).toBe(73);
+  });
+
+  it('counts the places of the groups over all the pages (#988)', async () => {
+    const { host } = await showGroups(paged);
+    expect([placeOf('France'), placeOf('Italy')]).toEqual([
+      ['1', '3'],
+      ['2', '3'],
+    ]);
+    await pressButton(T.nextPage);
+    await serve(host);
+    expect(placeOf('Spain')).toEqual(['3', '3']);
+  });
+
+  it('counts the rows of a group by themselves on every page (#988)', async () => {
+    const { host } = await showGroups((one) => {
+      paged(one);
+      one.pageSize.set(1);
+      one.pageIndex.set(1);
+    });
+    await serve(host);
+    await toggle('Italy');
+    await serve(host);
+    expect(placeOf('Italy')).toEqual(['2', '3']);
+    expect(placeOf(shownRows()[1])).toEqual(['1', '25']);
+  });
+
+  it('does not say how many groups there are when the server did not (#988)', async () => {
+    const { host } = await showGroups((one) => {
+      paged(one);
+      one.hasTotals.set(false);
+    });
+    await serve(host);
+    expect([placeOf('France'), placeOf('Italy')]).toEqual([
+      ['1', '-1'],
+      ['2', '-1'],
+    ]);
   });
 
   it('says a new page in groups', async () => {
