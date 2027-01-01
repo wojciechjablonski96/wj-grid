@@ -7,7 +7,7 @@ describe('RowNumbers', () => {
     const fixture = TestBed.createComponent(RowNumbers);
     await fixture.whenStable();
     const example = fixture.nativeElement as HTMLElement;
-    const numbers = [...example.querySelectorAll('.row-number[role=gridcell]')]
+    const numbers = [...example.querySelectorAll('.wj-grid-row-number[role=gridcell]')]
       .map(({ textContent }) => textContent.trim())
       .filter((text) => text !== '');
 

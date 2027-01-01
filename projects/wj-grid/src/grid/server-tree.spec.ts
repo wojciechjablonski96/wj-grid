@@ -39,7 +39,7 @@ function serverTree(
   const sent: RemoteTree = {
     links,
     childCount: (row) => (row as File).count ?? 0,
-    matches: () => true,
+    isMatch: () => true,
     contentOf: (key) => {
       const content = contents[key as number];
       return content ? { ...NOTHING, ...content } : null;

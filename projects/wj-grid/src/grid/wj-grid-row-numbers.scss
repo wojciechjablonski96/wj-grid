@@ -2,7 +2,7 @@
 
 // The numbers of the rows (#883): digits of one width, so they stand one below the other.
 @layer wj-grid {
-  .cell.row-number,
+  .cell.wj-grid-row-number,
   .card-number {
     color: tokens.$row-number-color;
     font-variant-numeric: tabular-nums;

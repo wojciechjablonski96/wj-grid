@@ -150,7 +150,7 @@ export interface RemoteTree {
   /** What the app says of the rows under a row: how many, or whether there are any. */
   childCount(row: unknown): number | boolean;
   /** Whether a row matches the filters; else it is there for one below it (D8). */
-  matches(row: unknown): boolean;
+  isMatch(row: unknown): boolean;
   /** What is read of the rows under a row; `null` for one that is not here. */
   contentOf(key: unknown): TreeContent | null;
   /** The last known parent of a row, also of one that is not here any more (D13). */

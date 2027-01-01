@@ -52,9 +52,11 @@ describe('while pivoted: the columns (#888, D15)', () => {
       '2026, Sum of Hours',
       'Total, Sum of Hours',
     ]);
-    expect(gridElement().querySelector('[data-wj-grid-row-handle], .row-number')).toBeNull();
+    expect(
+      gridElement().querySelector('[data-wj-grid-row-handle], .wj-grid-row-number'),
+    ).toBeNull();
     await pivot(false);
-    expect(gridElement().querySelector('.row-number')).not.toBeNull();
+    expect(gridElement().querySelector('.wj-grid-row-number')).not.toBeNull();
     expect(gridElement().querySelector('[data-wj-grid-row-handle]')).not.toBeNull();
   });
 

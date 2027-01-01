@@ -17,7 +17,7 @@ export class ServerTree {
     pageSize: 20,
     load: (request, abortSignal) => this.server.readFolder(request, abortSignal),
     childCount: (file) => file.entryCount,
-    matches: (file) => file.isMatch,
+    isMatch: (file) => file.isMatch,
   });
   protected readonly columns: readonly WjGridColumn<FileEntry>[] = [
     { id: 'pick', header: 'Select', rowSelector: true },

@@ -5,7 +5,7 @@ import type { PlacedRow } from './tree-change';
 /** What the app says of a row. */
 export interface TreeRowFacts<T> {
   childCount(row: T): number | boolean;
-  matches(row: T): boolean;
+  isMatch(row: T): boolean;
 }
 
 /** The rows of a tree that are shown, as they are after one change. */
@@ -29,8 +29,8 @@ export class SentTree<T> implements RemoteTree {
     return this.facts.childCount(row as T);
   }
 
-  matches(row: unknown): boolean {
-    return this.facts.matches(row as T);
+  isMatch(row: unknown): boolean {
+    return this.facts.isMatch(row as T);
   }
 
   contentOf(key: unknown): TreeContent | null {

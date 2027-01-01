@@ -154,7 +154,7 @@ export class TreeServerHost {
     pageSize: BLOCK,
     load: (request, abortSignal) => this.called(request, abortSignal),
     childCount: (row) => (this.hasCounts() ? this.entriesIn(row.id).length : row.isFolder),
-    matches: (row) => row.isMatch !== false,
+    isMatch: (row) => row.isMatch !== false,
   });
 
   /** Where the user moved rows. */

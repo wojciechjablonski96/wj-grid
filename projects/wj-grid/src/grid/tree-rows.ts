@@ -75,7 +75,7 @@ export class TreeRows<T> {
   private readonly matching = computed<ReadonlySet<unknown> | null>(() => {
     const sent = this.server.sent();
     const all = this.inputs.viewRows();
-    const rows = sent === null ? all : all.filter((row) => sent.matches(row));
+    const rows = sent === null ? all : all.filter((row) => sent.isMatch(row));
     return rows.length === this.inputs.source().length
       ? null
       : new Set(rows.map(this.inputs.rowKey));

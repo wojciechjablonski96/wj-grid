@@ -46,5 +46,5 @@ export interface WjGridRemoteTreeOptions<T, P = undefined> extends WjGridRemoteO
    * Whether a row matches the filters. One that does not is there for a match below it: it is
    * dimmed. Without it every row counts as a match.
    */
-  readonly matches?: (row: T) => boolean;
+  readonly isMatch?: (row: T) => boolean;
 }

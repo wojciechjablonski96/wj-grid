@@ -23,13 +23,13 @@ function withNumbers(host: GroupServerHost): void {
 
 /** The number of each row shown; `''` without one. */
 function numbers(): readonly string[] {
-  return Array.from(gridElement().querySelectorAll('.sizer .row-number'), (one) =>
+  return Array.from(gridElement().querySelectorAll('.sizer .wj-grid-row-number'), (one) =>
     one.textContent!.trim(),
   );
 }
 
 function widthInRem(): number {
-  const [first] = gridElement().querySelectorAll('.sizer .row-number');
+  const [first] = gridElement().querySelectorAll('.sizer .wj-grid-row-number');
   return first.getBoundingClientRect().width / 16;
 }
 

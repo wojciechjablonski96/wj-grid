@@ -1466,8 +1466,8 @@ export function wjGridRemoteTree<T, P = undefined>(options: WjGridRemoteTreeOpti
 // @public
 export interface WjGridRemoteTreeOptions<T, P = undefined> extends WjGridRemoteOptionsBase<P> {
     readonly childCount: (row: T) => number | boolean;
+    readonly isMatch?: (row: T) => boolean;
     readonly load: (request: WjGridTreeRequest<P>, abortSignal: AbortSignal) => PromiseLike<WjGridTreePage<T>> | WjGridSubscribable<WjGridTreePage<T>>;
-    readonly matches?: (row: T) => boolean;
 }
 
 // @public

@@ -62,7 +62,7 @@ function treeOf(items: readonly Item[]): { tree: ReadTree<Item>; warnings: strin
     keyOf,
     parentOf,
     childCount: ({ id }) => childrenOf(items, id).length,
-    matches: () => true,
+    isMatch: () => true,
     warn: (about) => warnings.push(about),
   });
   showTop(tree, childrenOf(items, null));
@@ -133,7 +133,7 @@ describe('ReadTree', () => {
       keyOf,
       parentOf,
       childCount: () => true,
-      matches: () => true,
+      isMatch: () => true,
       warn: () => undefined,
     });
     showTop(tree, [items[0]]);

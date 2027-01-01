@@ -182,7 +182,7 @@ export function textsIn(header: string, count = COSTS.length): readonly string[]
 
 /** The numbers of the rows, those that the app pinned included. */
 export function rowNumbers(): readonly string[] {
-  const numbers = gridElement().querySelectorAll('.row-number:not([role=columnheader])');
+  const numbers = gridElement().querySelectorAll('.wj-grid-row-number:not([role=columnheader])');
   return Array.from(numbers, (number) => number.textContent.trim());
 }
 
