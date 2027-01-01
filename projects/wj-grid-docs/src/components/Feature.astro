@@ -24,7 +24,7 @@ const { title, href, link, example, label, height, narrow = false } = Astro.prop
     <p><a href={href}>{link}</a></p>
   </div>
   <div class:list={['piece', { narrow }]}>
-    <Example name={example} title={label} height={height} bare />
+    <Example name={example} title={label} height={height} bare waits />
   </div>
 </section>
 

@@ -27,6 +27,12 @@ const ONLY_MARK_TITLE_AND_EXAMPLE = `
   .home h1 { max-width: none; font-size: 2.125rem; }
 `;
 
+/** The grid of the example takes the place of what is above it: a picture has no use for switches. */
+const ONLY_GRID = `
+  .page > :is(.top, .features, .line) { display: none !important; }
+  .page { grid-template-rows: minmax(0, 1fr) !important; }
+`;
+
 /** The answer of the server, or undefined while there is none. */
 const answer = () => fetch(page).catch(() => undefined);
 
@@ -47,7 +53,10 @@ async function draw() {
     const tab = await browser.newPage({ viewport, deviceScaleFactor: SCALE, colorScheme: 'light' });
     await tab.goto(page);
     await tab.addStyleTag({ content: ONLY_MARK_TITLE_AND_EXAMPLE });
-    await tab.frameLocator('iframe').first().getByRole('gridcell').first().waitFor();
+    const example = await tab.locator('iframe').first().elementHandle();
+    const frame = await example.contentFrame();
+    await frame.getByRole('gridcell').first().waitFor();
+    await frame.addStyleTag({ content: ONLY_GRID });
     await tab.evaluate(() => document.fonts.ready);
     await tab.screenshot({ path: picture });
   } finally {

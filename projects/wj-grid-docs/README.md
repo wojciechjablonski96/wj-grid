@@ -23,7 +23,7 @@ The reference reads the built grid: run `npm run build:grid` first, and again wh
   and of what it loads (`scripts/check-docs.mjs`).
 - `npm run build:share-image`: draws `public/share.png`, the picture that a shared link shows, from the
   built site. Nothing notices an old one: draw it again, and commit it, when the look, the title of the
-  first page or the `overview` example changes.
+  first page or the `full-grid` example changes.
 
 ## The look
 
@@ -43,7 +43,8 @@ Design: [`docs/designs/wj-grid-860-site-identity.md`](../../docs/designs/wj-grid
    keyboard, limits.
 3. `<Example name="sort" title="…" height={25} />` shows an example and its files. `name` is its
    folder; `title` names the frame for screen readers; `height` is in rem, enough for all of it. One or
-   two per page: each is a running application. `bare` leaves out its files, for the first page.
+   two per page: each is a running application. For the first page, `bare` leaves out its files, and
+   `waits` starts it after the first example, which then shows its grid sooner.
 4. Say only what the code does and what was checked.
 
 A link to another page is `../../` and then its address from the root of the site:

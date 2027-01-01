@@ -99,6 +99,19 @@ test('finds an example that is not there in a site under a path', () => {
   ]);
 });
 
+test('reads the address of an example that waits for the first one', () => {
+  page(
+    'index.html',
+    '<iframe data-src="/examples/index.html#/sort"></iframe> <iframe data-src="/examples/index.html#/filtre"></iframe> <iframe data-src="//x.org"></iframe>',
+  );
+  page('examples/index.html', '');
+
+  assert.deepEqual(problemsIn(site, ['sort']), [
+    'index.html: /examples/index.html#/filtre is no example',
+    'index.html loads //x.org, from another host',
+  ]);
+});
+
 test('finds an example outside the path of the site', () => {
   page('index.html', '<iframe src="/examples/index.html#/sort"></iframe>');
   page('examples/index.html', '');

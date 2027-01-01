@@ -171,6 +171,11 @@ so nothing is saved by asking for a chart or a panel later: what can be saved is
 2. the other eight frames, which run in the same process, get their address when the first grid is there, or after five seconds without it. `check-docs.mjs` then also reads that
    address, so that a wrong name of an example is still an error.
 
+Step 2 was needed: the frames started in any order, and the first grid was often not the first to show, on today's page too. The prop `waits` of `Example.astro` does it. In three
+series of fifteen loads each, taken in turn, the medians of today's page were 1675, 2494 and 1948 ms, and those of the new one 1328, 1610 and 1207 ms.
+
+The first frame is then loaded at once, also out of sight: after a reload further down, Firefox and WebKit would not load it, and the examples in sight would wait the five seconds.
+
 #### D9. "Documentation" is the way in
 
 In `Home.astro` the button "Make a first grid" becomes **"Documentation"** and leads to `start/introduction/`. GitHub and npm stay beside it. "A first
