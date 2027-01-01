@@ -43,7 +43,7 @@ export const manyTasks = (count: number): readonly Task[] =>
       [rowSelection]="selection()"
       [rows]="rows()"
       [sort]="sort()"
-      [style.height.rem]="20"
+      [style.height.rem]="height()"
       [style.width.rem]="40"
       [(selectedKeys)]="selected"
       (apiReady)="api = $event"
@@ -65,6 +65,7 @@ export class RowsHost {
     { id: 'team', header: 'Team', field: 'team' },
   ]);
   readonly moveRows = signal(true);
+  readonly height = signal(20);
   readonly cards = signal(false);
   readonly hasDetails = signal(false);
   readonly rowMinHeight = signal<((row: Task) => number) | undefined>(undefined);

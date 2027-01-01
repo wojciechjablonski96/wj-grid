@@ -139,10 +139,15 @@ describe('WjGrid row drag: how it ends (#947, D8)', () => {
   });
 
   it('glides the open detail with its row', async () => {
-    await setUp((h) => h.hasDetails.set(true));
+    await setUp((h) => {
+      h.hasDetails.set(true);
+      // All rows in view: near an edge the grid would scroll for as long as the drag lasts.
+      h.height.set(40);
+    });
     cell(3, 1).querySelector<HTMLElement>('[data-wj-grid-detail-toggle]')!.click();
     await settleFrames();
     await dragDown();
+    await settleFrames();
     await release();
     const detail = rowOf('b').nextElementSibling as HTMLElement;
     expect(detail.classList).toContain('row-detail');
