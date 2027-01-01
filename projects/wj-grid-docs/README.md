@@ -24,6 +24,10 @@ The reference reads the built grid: run `npm run build:grid` first, and again wh
 - `npm run build:share-image`: draws `public/share.png`, the picture that a shared link shows, from the
   built site. Nothing notices an old one: draw it again, and commit it, when the look, the title of the
   first page or the `full-grid` example changes.
+- `npm run build:readme-pictures`: takes the pictures of the root `README.md` from the examples of the
+  built site, light and dark, into `assets/`. Nothing notices old ones either: take them again, look at
+  them, and commit them, when the look of the grid or one of their examples changes. The list of the
+  pictures is in `scripts/readme-pictures.mjs`.
 
 ## The look
 

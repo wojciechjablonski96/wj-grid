@@ -27,19 +27,20 @@ npm ci --prefix projects/wj-grid-docs      # once: only for the documentation
 
 ## Commands
 
-| Command                     | What                                                                                            |
-| --------------------------- | ----------------------------------------------------------------------------------------------- |
-| `npm test`                  | Specs of every project (Vitest, in Chromium)                                                    |
-| `npm run test:scripts`      | Tests of `scripts/`                                                                             |
-| `npm run lint`              | ESLint and Stylelint                                                                            |
-| `npm run format`            | Formats with Prettier; `format:check` only checks                                               |
-| `npm run build:grid`        | Builds the library into `dist/wj-grid`                                                          |
-| `npm run api:grid`          | Builds the library and updates its public API report                                            |
-| `npm run api:check`         | Fails when the report is not up to date, as CI does; needs `build:grid` first                   |
-| `npm run start:docs`        | Serves the documentation while it is written                                                    |
-| `npm run build:docs`        | Builds the reference, the examples and the site, and checks its links; needs `build:grid` first |
-| `npm run build:share-image` | Draws the picture that a shared link to the documentation shows; needs `build:docs` first       |
-| `npm run bench:grid`        | Builds and runs the benchmark; `bench:grid:serve` serves it, to look at it by hand              |
+| Command                         | What                                                                                            |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm test`                      | Specs of every project (Vitest, in Chromium)                                                    |
+| `npm run test:scripts`          | Tests of `scripts/`                                                                             |
+| `npm run lint`                  | ESLint and Stylelint                                                                            |
+| `npm run format`                | Formats with Prettier; `format:check` only checks                                               |
+| `npm run build:grid`            | Builds the library into `dist/wj-grid`                                                          |
+| `npm run api:grid`              | Builds the library and updates its public API report                                            |
+| `npm run api:check`             | Fails when the report is not up to date, as CI does; needs `build:grid` first                   |
+| `npm run start:docs`            | Serves the documentation while it is written                                                    |
+| `npm run build:docs`            | Builds the reference, the examples and the site, and checks its links; needs `build:grid` first |
+| `npm run build:share-image`     | Draws the picture that a shared link to the documentation shows; needs `build:docs` first       |
+| `npm run build:readme-pictures` | Takes the pictures of the README from the examples, light and dark; needs `build:docs` first    |
+| `npm run bench:grid`            | Builds and runs the benchmark; `bench:grid:serve` serves it, to look at it by hand              |
 
 `build:docs` and `bench:grid` run `build:reference`, `build:examples` and `build:bench`; each also runs by itself. The first two read the built grid: run `build:grid` before them.
 

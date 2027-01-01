@@ -197,24 +197,24 @@ The text of `og:image:alt` becomes "The Angular data grid you can work without a
 `scripts/readme-pictures.mjs` (`npm run build:readme-pictures`) opens examples of the built site in Chromium and writes `assets/<name>-light.png` and
 `-dark.png`, at twice the size. Each picture is one entry of a list: its name, its example, the size of the window and what to do before it is taken.
 
-| Picture                                  | Example        | Window, px | Before it is taken                                          |
-| :--------------------------------------- | :------------- | :--------- | :---------------------------------------------------------- |
-| `full-grid`, in place of `overview`      | `full-grid`    | 960 × 752  | two rows are selected                                       |
-| `pivot`, new                             | `pivot`        | 640 wide   | nothing: its lists are in sight                             |
-| `chart`, new                             | `full-grid`    | 960 × 752  | the chart is on, the revenues of the first group are marked |
-| `filter`, `side-panel`, `cell-templates` | the same name  | as today   | the filter of today's picture; nothing for the others       |
-| `select-cells`                           | `select-cells` | as today   | the hours of a few people are marked                        |
-| `drag`, new, after #947                  | `move-rows`    | 640 wide   | a row is held over another place                            |
+| Picture                                  | Example        | Window, px | Before it is taken                                                                |
+| :--------------------------------------- | :------------- | :--------- | :-------------------------------------------------------------------------------- |
+| `full-grid`, in place of `overview`      | `full-grid`    | 960 × 752  | two rows are selected                                                             |
+| `pivot`, new                             | `pivot`        | 640 wide   | nothing: its lists are in sight                                                   |
+| `chart`, new                             | `full-grid`    | 960 × 752  | the chart is on, "Features" is folded, the revenues of the first group are marked |
+| `filter`, `side-panel`, `cell-templates` | the same name  | as today   | the filter of today's picture; nothing for the others                             |
+| `select-cells`                           | `select-cells` | as today   | the hours of a few people are marked                                              |
+| `drag`, new                              | `move-rows`    | 640 wide   | a row is held between two places                                                  |
 
-"As today" is the size of the files now, halved. A picture with only a width is as high as its example. What the script does with the page goes through roles and names, as a user does, so it fails with a message when
+"As today" is the size of the files now, halved. A width alone is that of the picture, without the edge of the page around the example. Such a picture is as high as its example. What the script does with the page goes through roles and names, as a user does, so it fails with a message when
 the example changes.
 
-`drag` waits for [#947](https://github.com/wojciechjablonski96/wj-grid/issues/947), which lifts a dragged row or column under the pointer. Today a row stays at its place, and a picture would show little.
+`drag` needs [#947](https://github.com/wojciechjablonski96/wj-grid/issues/947), which lifts a dragged row or column under the pointer. Before it, a row stayed at its place, and a picture would have shown little.
 
 Starting the built site, waiting for it and stopping it, with the checks that it is built and that no other server answers, move from
 `share-image.mjs` to `scripts/built-site.mjs`, for both scripts. The files are committed, and the scripts run by hand, for the reason in #860, D6.
 
-In the README the full grid is the first picture. "A closer look" gets the pivot and the chart, and later the drag. Each has an `alt` that says what it shows. The two
+In the README the full grid is the first picture. "A closer look" gets the pivot, the chart and the drag. Each has an `alt` that says what it shows. The two
 files of `overview` are deleted.
 
 ## Alternatives
@@ -238,12 +238,11 @@ files of `overview` are deleted.
 
 ## Plan
 
-| PR  | What                                                                                                                                    |
-| :-- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `docs:` the example `full-grid` and its route, its data, the limit of D6, the time of D8 against `overview`, the README of the examples |
-| 2   | `docs:` the first page, the introduction, the picture for shared links, the README of the site, which names `overview`                  |
-| 3   | `docs:` the script, the pictures, the root README, `docs/development.md`                                                                |
-| 4   | `docs:` the picture of a drag, after #947. It closes #948                                                                               |
+| PR  | What                                                                                                                                     |
+| :-- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `docs:` the example `full-grid` and its route, its data, the limit of D6, the time of D8 against `overview`, the README of the examples  |
+| 2   | `docs:` the first page, the introduction, the picture for shared links, the README of the site, which names `overview`                   |
+| 3   | `docs:` the script, the pictures, that of a drag too, as #947 was merged by then, the root README, `docs/development.md`. It closes #948 |
 
 ## Testing
 

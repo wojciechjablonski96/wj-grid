@@ -20,8 +20,8 @@ It works from the keyboard, on small screens and with 100,000 rows.
 </div>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/overview-dark.png">
-  <img src="assets/overview-light.png" alt="Sellers in groups by team, with the sales of each group added up, two sellers selected and the menu of a column open." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/full-grid-dark.png">
+  <img src="assets/full-grid-light.png" alt="A thousand products in groups by region, with the units and the revenue of each group added up. The first group is open: states as coloured labels, small trend lines, and two rows selected. Above the grid, a search and switches for more features." width="100%">
 </picture>
 
 > [!NOTE]
@@ -83,6 +83,46 @@ It works from the keyboard, on small screens and with 100,000 rows.
 </picture>
 
 **Ranges of cells** to mark, copy, paste and sum up.
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/pivot-dark.png">
+  <img src="assets/pivot-light.png" alt="Items ordered, with the cities as rows, the quarters as columns and totals on both sides. Above, the lists that choose the fields." width="100%">
+</picture>
+
+**Pivoting**: rows become totals, by the fields you choose.
+
+</td>
+<td width="50%">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/chart-dark.png">
+  <img src="assets/chart-light.png" alt="The revenues of four products are marked in the grid, and a chart below draws them as columns." width="100%">
+</picture>
+
+**A chart** of the cells you mark, which follows them.
+
+</td>
+</tr>
+<tr>
+<td width="50%">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/drag-dark.png">
+  <img src="assets/drag-light.png" alt="A task is lifted over the others, and a marked place shows where it lands." width="100%">
+</picture>
+
+**Rows and columns move** by drag, or from the keyboard.
+
+</td>
+<td width="50%">
+
+**And more**: trees, details, formulas, notes, Excel and PDF files. See [the features](#features), or try
+them in [the live examples](https://wojciechjablonski96.github.io/wj-grid/).
 
 </td>
 </tr>
@@ -150,7 +190,7 @@ What you do not ask for is not there: a column sorts when it is `sortable`, filt
 | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Columns**         | [define](https://wojciechjablonski96.github.io/wj-grid/columns/define/), [size](https://wojciechjablonski96.github.io/wj-grid/columns/size/), [pin](https://wojciechjablonski96.github.io/wj-grid/columns/pin/), [move](https://wojciechjablonski96.github.io/wj-grid/columns/move/), [group](https://wojciechjablonski96.github.io/wj-grid/columns/group/), [choose](https://wojciechjablonski96.github.io/wj-grid/columns/choose/)                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Rows**            | [sort](https://wojciechjablonski96.github.io/wj-grid/rows/sort/), [filter](https://wojciechjablonski96.github.io/wj-grid/rows/filter/), [filter by several columns](https://wojciechjablonski96.github.io/wj-grid/rows/combined-filter/), [search](https://wojciechjablonski96.github.io/wj-grid/rows/search/), [select](https://wojciechjablonski96.github.io/wj-grid/rows/select/), [group](https://wojciechjablonski96.github.io/wj-grid/rows/group/), [pivot](https://wojciechjablonski96.github.io/wj-grid/rows/pivot/), [trees](https://wojciechjablonski96.github.io/wj-grid/rows/tree/), [details](https://wojciechjablonski96.github.io/wj-grid/rows/details/), [pin](https://wojciechjablonski96.github.io/wj-grid/rows/pin/), [move](https://wojciechjablonski96.github.io/wj-grid/rows/move/), [cards on small screens](https://wojciechjablonski96.github.io/wj-grid/rows/cards/) |
-| **Cells**           | [templates](https://wojciechjablonski96.github.io/wj-grid/cells/template/), [cells over rows](https://wojciechjablonski96.github.io/wj-grid/cells/span-rows/) and [columns](https://wojciechjablonski96.github.io/wj-grid/cells/span-columns/), [ranges](https://wojciechjablonski96.github.io/wj-grid/cells/select/), [charts of them](https://wojciechjablonski96.github.io/wj-grid/cells/chart/), [copy and paste](https://wojciechjablonski96.github.io/wj-grid/cells/copy/), [colours](https://wojciechjablonski96.github.io/wj-grid/cells/color/), [menus](https://wojciechjablonski96.github.io/wj-grid/cells/menu/), [tooltips](https://wojciechjablonski96.github.io/wj-grid/cells/tooltip/)                                                                                                                                                                                          |
+| **Cells**           | [templates](https://wojciechjablonski96.github.io/wj-grid/cells/template/), [cells over rows](https://wojciechjablonski96.github.io/wj-grid/cells/span-rows/) and [columns](https://wojciechjablonski96.github.io/wj-grid/cells/span-columns/), [ranges](https://wojciechjablonski96.github.io/wj-grid/cells/select/), [charts of them](https://wojciechjablonski96.github.io/wj-grid/cells/chart/), [copy and paste](https://wojciechjablonski96.github.io/wj-grid/cells/copy/), [colours](https://wojciechjablonski96.github.io/wj-grid/cells/color/), [menus](https://wojciechjablonski96.github.io/wj-grid/cells/menu/), [tooltips](https://wojciechjablonski96.github.io/wj-grid/cells/tooltip/), [notes](https://wojciechjablonski96.github.io/wj-grid/cells/notes/)                                                                                                                     |
 | **Editing**         | [edit](https://wojciechjablonski96.github.io/wj-grid/editing/edit/), [search a list of options](https://wojciechjablonski96.github.io/wj-grid/editing/options/), [your own editor](https://wojciechjablonski96.github.io/wj-grid/editing/editor/), [check](https://wojciechjablonski96.github.io/wj-grid/editing/check/), [formulas](https://wojciechjablonski96.github.io/wj-grid/editing/formulas/), [undo](https://wojciechjablonski96.github.io/wj-grid/editing/undo/), [save](https://wojciechjablonski96.github.io/wj-grid/editing/save/)                                                                                                                                                                                                                                                                                                                                                |
 | **Data**            | [pages](https://wojciechjablonski96.github.io/wj-grid/data/pages/), [rows of a server](https://wojciechjablonski96.github.io/wj-grid/data/server/), [rows that change](https://wojciechjablonski96.github.io/wj-grid/data/changing/), [many rows](https://wojciechjablonski96.github.io/wj-grid/data/many/), [loading and errors](https://wojciechjablonski96.github.io/wj-grid/data/states/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Out**             | [Excel and CSV](https://wojciechjablonski96.github.io/wj-grid/out/files/), [PDF](https://wojciechjablonski96.github.io/wj-grid/out/pdf/), [print](https://wojciechjablonski96.github.io/wj-grid/out/print/), [saved state](https://wojciechjablonski96.github.io/wj-grid/out/state/), [language models](https://wojciechjablonski96.github.io/wj-grid/out/language-models/)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
