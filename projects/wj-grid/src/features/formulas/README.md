@@ -51,6 +51,8 @@ text is.
 - The code of the field is reached only from `WjGridFormulas`: an app without formulas does not have it.
 - With the rows of a server nothing is calculated: formulas are shown as texts, with a dev warning (D18).
 - A column of texts with a `format` has no formulas, with a dev warning (D2).
+- A row is found by the text of its key. Of two rows whose keys have the same text, as `12` and `"12"`, the first one
+  counts, with a dev warning (D6). The grid warns of two equal keys.
 
 ## Side Effects
 

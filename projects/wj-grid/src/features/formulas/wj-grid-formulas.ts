@@ -16,11 +16,12 @@ import type { WjGridColumn } from '../../core/angular/wj-grid-column';
 import type { CellFormulas, CellFormulasPort } from '../../core/contracts/cell-formulas-port';
 import type { FormulaCell } from '../../core/contracts/formula-editor';
 import { WJ_GRID_FORMULAS_EN, type WjGridFormulaTexts } from '../../core/i18n/formula-texts';
+import { hasFormulas } from '../../core/logic/formula-text';
 import { type FormulaPlace, NO_FORMULAS } from '../../core/logic/formula-writing';
 import { resolveColumn } from '../../core/logic/resolve-column';
 import { gridPortsOf } from '../../core/services/grid-ports';
 import { formulaColumns } from './formula-columns';
-import { formulaProblems } from './formula-warnings';
+import { formulaProblems, sameTextProblem } from './formula-warnings';
 import { FormulaWriting } from './formula-writing';
 import { SheetResults } from './sheet-results';
 import { WjGridFormulaField } from './wj-grid-formula-field';
@@ -98,6 +99,7 @@ export class WjGridFormulas implements OnChanges, OnDestroy {
   constructor() {
     if (isDevMode()) {
       this.warnOfColumns();
+      this.warnOfKeys();
     }
   }
 
@@ -150,6 +152,25 @@ export class WjGridFormulas implements OnChanges, OnDestroy {
         console.warn(`wj-grid-formulas: ${problem}`);
       }
     });
+  }
+
+  /** Says once that two rows have keys with the same text, where a formula can name them. */
+  private warnOfKeys(): void {
+    const warning = effect(() => {
+      const problem = sameTextProblem(this.keysOfSheet());
+      if (problem) {
+        console.warn(`wj-grid-formulas: ${problem}`);
+        warning.destroy();
+      }
+    });
+  }
+
+  /** The keys of the rows; none where nothing is calculated. */
+  private keysOfSheet(): readonly (string | number)[] {
+    const port = this.port();
+    const rowId = port?.rowId();
+    const isCalculated = port && !port.isRemote() && port.appColumns().some(hasFormulas);
+    return isCalculated && rowId ? port.rows().map((row) => rowId(row)) : [];
   }
 
   private bindTo(grid: object): void {

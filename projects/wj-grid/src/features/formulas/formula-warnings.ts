@@ -17,3 +17,23 @@ export function formulaProblems(
     ? [...ignored, 'formulas are not calculated with "remote"; send their results.']
     : ignored;
 }
+
+/**
+ * Two rows whose keys differ and have the same text, as `12` and `"12"`: a formula finds a row by
+ * the text of its key, so it reads the first one (#887, D6). `null` without them, and for equal keys:
+ * the grid warns of those.
+ */
+export function sameTextProblem(keys: readonly (string | number)[]): string | null {
+  const keysByText = new Map<string, string | number>();
+  for (const key of keys) {
+    const text = String(key);
+    if ((keysByText.get(text) ?? key) !== key) {
+      return (
+        `two rows have keys with the same text, "${text}", and a formula that names it reads the ` +
+        'first one; give each row a key that differs as a text.'
+      );
+    }
+    keysByText.set(text, key);
+  }
+  return null;
+}

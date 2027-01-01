@@ -17,7 +17,7 @@ When every row has the same calculation, a [calculated column](../../columns/cal
 
 - `WjGridFormulas` in the `imports` of your component, and `wj-grid-formulas` next to the grid, with `[for]`.
 - `formulas: true` on the columns, with a `type`. Add [`editable`](../../editing/edit/) if people can write there.
-- `[rowId]`. Without it a formula can read only its own row.
+- `[rowId]`. Without it a formula can read only its own row. Keys must differ as texts: `12` and `'12'` name the same row.
 - A column of [row numbers](../../rows/numbers/), so people see how to name a row.
 
 :::caution[Before you turn it on]
