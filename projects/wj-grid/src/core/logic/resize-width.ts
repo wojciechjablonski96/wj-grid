@@ -73,11 +73,18 @@ function headerWidth(header: HTMLElement): number {
       sum +
       (part instanceof HTMLElement && part.classList.contains('header-text')
         ? oneLineWidth(part)
-        : part.getBoundingClientRect().width),
+        : outerWidth(part)),
     0,
   );
   const gaps = (Number.parseFloat(style.columnGap) || 0) * Math.max(parts.length - 1, 0);
   return content + gaps + inlinePadding(style);
+}
+
+/** The width of `part` with its margins. */
+function outerWidth(part: Element): number {
+  const { marginInlineStart, marginInlineEnd } = getComputedStyle(part);
+  const margins = Number.parseFloat(marginInlineStart) + Number.parseFloat(marginInlineEnd);
+  return part.getBoundingClientRect().width + margins;
 }
 
 /**

@@ -656,7 +656,9 @@ describe('WjGrid, the rules of WCAG 2.2 A and AA', () => {
     const scene = fixture.componentInstance;
     const page = fixture.nativeElement as HTMLElement;
     page.dir = part.dir;
-    page.style.cssText = `background: canvas; color: canvastext; color-scheme: ${part.scheme}`;
+    // axe takes what lies at the middle of the document as lying over every menu and dialog: the
+    // page is so tall that nothing does.
+    page.style.cssText = `min-height: 100rem; background: canvas; color: canvastext; color-scheme: ${part.scheme}`;
     useGrid(fixture);
     await settle();
     // The mouse stays where another spec left it, and a tooltip would lie over what is checked.

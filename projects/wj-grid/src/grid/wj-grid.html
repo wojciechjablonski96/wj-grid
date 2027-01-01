@@ -729,14 +729,15 @@
                   </span>
                   @if (item.menu) {
                     <!-- The keyboard opens the menu from the group cell (Alt+ArrowDown, Shift+F10). -->
-                    <span
-                      class="menu-glyph"
-                      data-wj-grid-no-sort
-                      aria-hidden="true"
-                      [class.open]="menu.openGroupKey() === item.key"
-                      (click)="menu.openGroupMenu(item.key)"
-                      ><wj-grid-icon name="more"
-                    /></span>
+                    <span class="menu-room"
+                      ><span
+                        class="menu-glyph"
+                        data-wj-grid-no-sort
+                        aria-hidden="true"
+                        [class.open]="menu.openGroupKey() === item.key"
+                        (click)="menu.openGroupMenu(item.key)"
+                        ><wj-grid-icon name="more" /></span
+                    ></span>
                   }
                   @if (item.resizable) {
                     <!-- Mouse and pen only: the keyboard resizes from the group cell (Ctrl+Enter). -->
@@ -849,14 +850,15 @@
               @if (header.menu && !isControlColumn(column.source)) {
                 <!-- The keyboard opens the menu from the header (Alt+ArrowDown, Shift+F10). The
                  checkboxes have no room for the glyph: there a right click or a long press does. -->
-                <span
-                  class="menu-glyph"
-                  data-wj-grid-no-sort
-                  aria-hidden="true"
-                  [class.open]="menu.openColumnId() === column.id"
-                  (click)="menu.openMenu({ kind: 'column', columnId: column.id })"
-                  ><wj-grid-icon name="more"
-                /></span>
+                <span class="menu-room"
+                  ><span
+                    class="menu-glyph"
+                    data-wj-grid-no-sort
+                    aria-hidden="true"
+                    [class.open]="menu.openColumnId() === column.id"
+                    (click)="menu.openMenu({ kind: 'column', columnId: column.id })"
+                    ><wj-grid-icon name="more" /></span
+                ></span>
               }
               @if (column.source.resizable) {
                 <!-- Mouse and pen only: the keyboard resizes from the header (Ctrl+Enter), a

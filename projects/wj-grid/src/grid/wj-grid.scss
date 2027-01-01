@@ -267,21 +267,28 @@
     }
   }
 
-  // A header cell holds its text and, when the column sorts, the sort indicator; the text alone
-  // wraps, the indicator keeps its width. The padding puts a one-line label where it always sat,
-  // and the indicator and the glyphs stay on the first line (#268, D10).
+  // A header cell holds its text and its buttons, which keep their width. The padding puts a
+  // one-line label where it always sat, and the buttons stay on the first line (#268, D10), unless
+  // the longest word of the text needs their room: then they go under it (#964).
   .header .cell {
     display: flex;
+    flex-wrap: wrap;
+    place-content: flex-start;
     align-items: flex-start;
-    gap: 0.5rem;
+    gap: 0 0.5rem;
     padding-block: calc((#{tokens.$row-height} - 0.0625rem - #{tokens.$line-height}) / 2);
     line-height: tokens.$line-height;
   }
 
+  // As wide as its longest word at least, and as its whole text at most. A word wider than the cell
+  // is broken: `break-word`, as `anywhere` would let every word be. The smallest width is not the
+  // `flex-basis`: WebKit would take it for the largest one too.
   .header-text {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
+    width: min-content;
     min-width: 0;
-    overflow-wrap: anywhere;
+    max-width: max-content;
+    overflow-wrap: break-word;
     white-space: normal;
   }
 

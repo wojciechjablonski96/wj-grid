@@ -71,20 +71,27 @@
 
   // ----- Menu glyph -----
 
-  // The glyph sits before the handle; the padding keeps the text and the sort indicator out from
-  // under both.
+  // The padding keeps what is in the cell out from under the handle.
   .header .cell.has-menu {
-    padding-inline-end: calc(#{tokens.$resize-handle-width} + 1.5rem);
+    padding-inline-end: tokens.$resize-handle-width;
   }
 
-  // On the first line: its middle is half a header row down.
+  // The room of the glyph among the other parts of the cell, which the gap before it completes: it
+  // goes on the next line when the text needs it (#964).
+  .menu-room {
+    flex: none;
+    width: 1rem;
+    height: tokens.$line-height;
+  }
+
+  // Always at the end of the cell, before the handle. With no place given from the top, it is on
+  // the line of its room; the margin puts its middle on that of the line.
   .menu-glyph {
     position: absolute;
-    inset-block-start: calc((#{tokens.$row-height} - 0.0625rem) / 2);
     inset-inline-end: tokens.$resize-handle-width;
     width: 1.5rem;
     height: 1.5rem;
-    translate: 0 -50%;
+    margin-block-start: calc((#{tokens.$line-height} - 1.5rem) / 2);
     border-radius: 0.25rem;
     cursor: pointer;
     color: tokens.$menu-glyph-color;
@@ -100,13 +107,13 @@
     }
   }
 
-  .header .cell:hover > .menu-glyph,
-  .header .cell:focus > .menu-glyph,
-  .header .cell:focus-within > .menu-glyph {
+  .header .cell:hover .menu-glyph,
+  .header .cell:focus .menu-glyph,
+  .header .cell:focus-within .menu-glyph {
     color: currentcolor;
   }
 
-  .header .cell:focus > .menu-glyph {
+  .header .cell:focus .menu-glyph {
     @include a11y.forced-colors {
       color: CanvasText;
     }
