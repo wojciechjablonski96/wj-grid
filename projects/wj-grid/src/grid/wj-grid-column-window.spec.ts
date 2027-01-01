@@ -446,6 +446,8 @@ describe('WjGrid column window: the active cell comes back into the window', () 
         editor = editorOf(cell(5, 30));
         expect(active()).toBe(editor);
         await userEvent.keyboard('abc');
+        // Firefox scrolls to the caret a little after the key: not during the scroll that follows.
+        await settled();
       },
     );
 
