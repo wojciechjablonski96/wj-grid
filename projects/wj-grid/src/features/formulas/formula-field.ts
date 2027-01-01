@@ -50,6 +50,8 @@ export class FormulaField implements FormulaEditor {
   private control: FormulaControl | null = null;
   /** `undefined` while typing opened the field and nothing is written yet. */
   private written: string | undefined;
+  /** Deleting the text clears the cell, as some was there that was not only being composed. */
+  private canClear: boolean;
   /** The reference that the last press wrote, until something else is written. */
   private pointed: TextPart | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -60,6 +62,7 @@ export class FormulaField implements FormulaEditor {
     this.template = template;
     this.firstText = isTyped ? '' : this.start;
     this.line = this.shownLine.asReadonly();
+    this.canClear = !isTyped;
     if (!isTyped) {
       this.written = this.start;
       this.shownLine.set(this.firstLine());
@@ -85,13 +88,12 @@ export class FormulaField implements FormulaEditor {
   }
 
   /** The text changed: the line follows when the user pauses. */
-  onInput(text: string): void {
+  onInput(text: string, isComposing = false): void {
     this.pointed = null;
-    // A cancelled composition leaves nothing.
-    if (text !== '' || this.written !== undefined) {
-      // A formula has one line. One space for each break: the places of its parts stay.
-      this.written = text.replaceAll('\n', ' ');
-    }
+    // A composition can still be cancelled, and leaves nothing then.
+    this.canClear ||= text !== '' && !isComposing;
+    // A formula has one line. One space for each break: the places of its parts stay.
+    this.written = text !== '' || this.canClear ? text.replaceAll('\n', ' ') : undefined;
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.shownLine.set(this.lineOf(this.written)), CHECK_DELAY);
   }

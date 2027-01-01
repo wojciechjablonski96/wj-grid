@@ -93,6 +93,24 @@ describe('the line under a formula (#887, D15)', () => {
   });
 });
 
+describe('a text of an input method, in a field that typing opened (#986)', () => {
+  it('is there while it is composed, and was never there once cancelled', () => {
+    const formula = field('=7', { isTyped: true });
+    formula.onInput('n', true);
+    expect(formula.text()).toBe('n');
+    formula.onInput('', true);
+    expect(formula.text()).toBeUndefined();
+  });
+
+  it('clears the cell when it is deleted after the composition', () => {
+    const formula = field('=7', { isTyped: true });
+    formula.onInput('n', true);
+    formula.onInput('n');
+    formula.onInput('');
+    expect(formula.text()).toBe('');
+  });
+});
+
 describe('a press on a cell, while a formula is written (#887, D20)', () => {
   const at = (columnId: string): FormulaPlace => ({ row: {}, columnId });
 
