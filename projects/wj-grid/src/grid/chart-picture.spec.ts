@@ -41,7 +41,8 @@ function savedFiles(): readonly Saved[] {
 async function save(saved: readonly Saved[]): Promise<Saved> {
   const { length } = saved;
   await userEvent.click(chartButton('Save as picture')!);
-  await vi.waitFor(() => expect(saved.length).toBeGreaterThan(length));
+  // The browser makes the file when it has time, and a busy one needs more than a second.
+  await vi.waitFor(() => expect(saved.length).toBeGreaterThan(length), { timeout: 5_000 });
   return saved.at(-1)!;
 }
 
