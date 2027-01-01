@@ -19,10 +19,20 @@ export interface PointerRowCommands {
   scrollAtTopOrBottom(y: number, elapsedMs: number): void;
 }
 
+/** Where the data rows show, in px of the viewport. */
+export interface RowBounds {
+  readonly top: number;
+  readonly bottom: number;
+  /**
+   * Where they end, which can be out of view: after the last row, or at the bottom of a view that a
+   * few rows do not fill. What is drawn lower gives the grid more to scroll (#960).
+   */
+  readonly end: number;
+}
+
 /** Where the data rows are drawn, for one that follows the pointer (#947, D6). */
 export interface DrawnRows {
-  /** The top and the bottom of the box in the viewport the rows show in, in px. */
-  bounds(): { readonly top: number; readonly bottom: number };
+  bounds(): RowBounds;
   /** The viewport y the data rows start at, in px. */
   dataTop(): number | null;
   /** The place of a row below that, with its open detail, in rem; `null` when it is not shown. */

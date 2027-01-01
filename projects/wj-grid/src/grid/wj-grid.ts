@@ -65,6 +65,7 @@ import { type CellPlace, isSameRange } from '../core/logic/cell-range';
 import type { WjGridCellRange } from '../core/model/wj-grid-cell-range';
 import { CellSelection } from '../features/cell-selection/cell-selection';
 import type { CellDragPort } from '../core/contracts/range-drag-port';
+import type { RowBounds } from '../core/contracts/row-drag-port';
 import { FOCUS_CELLS, isDetail, isOnFillHandle } from '../core/logic/grid-widgets';
 import { ENCLOSING_DETAIL, type EnclosingDetail } from '../core/contracts/enclosing-detail';
 import type { RowSection } from '../core/logic/row-sections';
@@ -3818,12 +3819,13 @@ export class WjGrid<T = unknown> implements OnInit {
     return past <= 0 ? 0 : past + 1 + this.stuckGroups.height() * this.rootFontSize();
   }
 
-  /** Where the data rows show, in px of the viewport. */
-  private boundsOfRows(): { top: number; bottom: number } {
-    const { top, bottom } = this.pointerCells.scrollingBox();
+  private boundsOfRows(): RowBounds {
+    const box = this.pointerCells.scrollingBox();
     // Right after the data when that is shorter than the grid, which leaves nothing to stick to.
     const pinned = this.ownElement('.pinned-rows.bottom')?.getBoundingClientRect().top;
-    return { top, bottom: Math.min(bottom, pinned ?? bottom) };
+    const bottom = Math.min(box.bottom, pinned ?? box.bottom);
+    const dataEnd = this.ownElement('.sizer')?.getBoundingClientRect().bottom ?? bottom;
+    return { top: box.top, bottom, end: Math.max(dataEnd, bottom - this.host.scrollTop) };
   }
 
   /** Where a data row is, with its open detail, in rem from the first; `null` when not shown. */

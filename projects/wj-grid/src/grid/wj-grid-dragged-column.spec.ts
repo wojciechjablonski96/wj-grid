@@ -348,13 +348,37 @@ describe('WjGrid column drag: the slot (#857, D4; #947, D3)', () => {
 
   it('follows the grid that scrolls at its edge', async () => {
     await setUp(wide);
+    // Firefox scrolls by parts of a pixel, and both widths are whole.
+    const end = grid.scrollWidth - grid.clientWidth;
     await grab('Name', box().right - 4);
-    await expect.poll(() => grid.scrollLeft).toBe(grid.scrollWidth - grid.clientWidth);
+    await expect.poll(() => grid.scrollLeft).toBeCloseTo(end, 0);
     await settle();
 
     expect(headers()).toEqual(['Age', 'Id', 'City', 'Name']);
     expectSlotOver('Name');
   });
+
+  it.each(['ltr', 'rtl'] as const)(
+    'lets the grid come back to its end when the content stuck out for a moment, in %s (#960)',
+    async (dir) => {
+      await setUp((h) => {
+        wide(h);
+        h.dir.set(dir);
+      });
+      const [end, side] = [grid.scrollWidth - grid.clientWidth, dir === 'ltr' ? 1 : -1];
+      await grab('Name', side === 1 ? box().right - 4 : box().left + 4);
+      const wider = document.createElement('div');
+      wider.style.cssText = `position: absolute; inset-block-start: 0; block-size: 1px;
+        inset-inline-start: ${grid.scrollWidth}px; inline-size: 40px`;
+      grid.append(wider);
+      await expect.poll(() => side * grid.scrollLeft).toBeGreaterThan(end + 20);
+
+      wider.remove();
+
+      await frames(3);
+      expect(side * grid.scrollLeft).toBeCloseTo(end, 0);
+    },
+  );
 });
 
 describe('WjGrid column drag: the unit under the pointer (#947, D1)', () => {
