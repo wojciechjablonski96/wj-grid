@@ -183,7 +183,7 @@ describe('remote tree: find', () => {
 
 describe('remote tree: row numbers', () => {
   const numbers = (): readonly string[] =>
-    Array.from(gridElement().querySelectorAll('.sizer .row-number'), (one) =>
+    Array.from(gridElement().querySelectorAll('.sizer .wj-grid-row-number'), (one) =>
       one.textContent!.trim(),
     );
 

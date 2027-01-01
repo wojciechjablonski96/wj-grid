@@ -101,7 +101,7 @@ beforeEach(() => {
       load,
       pageSize: SIZE,
       childCount: ({ childCount }) => childCount,
-      matches: ({ id }) => id !== 1,
+      isMatch: ({ id }) => id !== 1,
     }),
   );
   port = remotePortOf(remote)!;
@@ -209,7 +209,7 @@ describe('wjGridRemoteTree: questions', () => {
     showTop(item(1), item(2, null, 3));
     const tree = port.tree()!;
     expect(remote.rows().map((row) => tree.childCount(row))).toEqual([true, 3]);
-    expect(remote.rows().map((row) => tree.matches(row))).toEqual([false, true]);
+    expect(remote.rows().map((row) => tree.isMatch(row))).toEqual([false, true]);
   });
 
   it('drops every content when a new question is answered, not before', () => {
@@ -442,7 +442,7 @@ describe('wjGridRemoteTree: what is under a row', () => {
     answerTo(withoutMatches(), {});
     expect(warnings).toEqual([]);
     answerTo(withoutMatches(), filters);
-    expect(warnings).toEqual([expect.stringContaining('`matches`')]);
+    expect(warnings).toEqual([expect.stringContaining('`isMatch`')]);
   });
 
   it('warns of a top row whose parent is there too', () => {

@@ -7,7 +7,7 @@ export type TreeWarning =
 const TEXTS: Readonly<Record<TreeWarning, string>> = {
   circle: '`update` left rows whose parents go round in a circle: no row was moved.',
   noMatches:
-    'the rows of a tree are filtered and there is no `matches`: every row counts as a match, ' +
+    'the rows of a tree are filtered and there is no `isMatch`: every row counts as a match, ' +
     'also those there only for one below.',
   otherParent:
     '`load` answered with rows of another parent: it must read only those under `parentId`.',

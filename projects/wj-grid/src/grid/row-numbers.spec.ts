@@ -133,7 +133,7 @@ function numbers(): readonly string[] {
 function numberCells(): readonly HTMLElement[] {
   return Array.from(
     gridElement().querySelectorAll<HTMLElement>(
-      '[role=row] > .row-number:not([role=columnheader])',
+      '[role=row] > .wj-grid-row-number:not([role=columnheader])',
     ),
   );
 }
@@ -251,7 +251,7 @@ describe('the numbers of the rows', () => {
 
 describe('the column of the numbers', () => {
   const numberHeader = (): HTMLElement =>
-    gridElement().querySelector<HTMLElement>('.row-number[role=columnheader]')!;
+    gridElement().querySelector<HTMLElement>('.wj-grid-row-number[role=columnheader]')!;
   const widthOf = (element: Element): number => element.getBoundingClientRect().width / 16;
 
   it('is as wide as the largest number, on every page', async () => {

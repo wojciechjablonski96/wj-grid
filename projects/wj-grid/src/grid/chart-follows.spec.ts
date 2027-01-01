@@ -159,7 +159,7 @@ describe('a chart beside other grids (#891)', () => {
     await showChart((host) =>
       host.columns.set([{ id: 'number', header: 'Row', rowNumber: true }, ...SHOP_COLUMNS]),
     );
-    await rightClick(gridElement().querySelector<HTMLElement>('.sizer .row-number')!);
+    await rightClick(gridElement().querySelector<HTMLElement>('.sizer .wj-grid-row-number')!);
     expect(menuLabels()).toContain(ITEM);
   });
 

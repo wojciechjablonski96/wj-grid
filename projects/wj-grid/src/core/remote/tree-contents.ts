@@ -28,15 +28,15 @@ export class TreeContents<T> implements RemoteContents<T> {
   constructor(
     reader: BlockReader<T, ContentKey>,
     private readonly host: ContentsHost,
-    { childCount, matches }: Pick<TreeRowFacts<T>, 'childCount'> & Partial<TreeRowFacts<T>>,
+    { childCount, isMatch }: Pick<TreeRowFacts<T>, 'childCount'> & Partial<TreeRowFacts<T>>,
   ) {
-    this.saysMatches = matches !== undefined;
+    this.saysMatches = isMatch !== undefined;
     const size = host.pageSize;
     this.read = new ReadTree<T>({
       keyOf: (row) => this.owner.rowKey(row),
       parentOf: (row) => this.owner.parentOf(row) ?? null,
       childCount,
-      matches: matches ?? (() => true),
+      isMatch: isMatch ?? (() => true),
       warn: (about) => this.warnings.warn(about),
     });
     this.requests = new ContentRequests<T, ContentKey>(size, {

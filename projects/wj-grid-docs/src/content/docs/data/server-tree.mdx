@@ -21,7 +21,7 @@ readonly files = wjGridRemoteTree<FileEntry>({
       abortSignal,
     ),
   childCount: (file) => file.entryCount,
-  matches: (file) => file.isMatch,
+  isMatch: (file) => file.isMatch,
 });
 ```
 
@@ -54,9 +54,9 @@ A [paginator](../../data/pages/) needs the `total` of the top. It counts only th
 
 ## Filters
 
-With a filter or a search, `load` must answer with the rows that match **and those with a match somewhere below**, or people cannot reach it. `matches` tells them apart: the others are dimmed, and are not selected.
+With a filter or a search, `load` must answer with the rows that match **and those with a match somewhere below**, or people cannot reach it. `isMatch` tells them apart: the others are dimmed, and are not selected.
 
-- Without `matches` every row counts as a match, so people can select, and delete, rows that they did not look for.
+- Without `isMatch` every row counts as a match, so people can select, and delete, rows that they did not look for.
 - `childCount` should count with the filters. If it does not, a folder without matches opens empty and then loses its button.
 - Every row is open while people filter. A match five levels down takes one request for each level.
 

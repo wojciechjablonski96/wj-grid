@@ -149,4 +149,10 @@ The names of the public API that changed in 0.1.0 (#788, D4):
 | `--wj-grid-row-height`                                           | `--wj-grid-row-height-internal`                    |
 | `showsFilterRow`, the function `isFullWidthRow`, inside the grid | `hasFilterRow`, `isInFullWidthRow`                 |
 
+Names that changed before their first release (#970):
+
+| In the designs                                | Now       |
+| :-------------------------------------------- | :-------- |
+| `matches` of `WjGridRemoteTreeOptions` (#885) | `isMatch` |
+
 A name that is neither here nor in the code was a detail that later work removed.
