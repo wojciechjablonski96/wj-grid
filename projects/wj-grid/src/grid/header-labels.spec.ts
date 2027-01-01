@@ -11,14 +11,17 @@ import {
 import { gridElement, groupCell, headerCell, settle, useGrid } from './testing/grid-dom';
 import { type Person, people } from './testing/people';
 
-/* The label of a header and the buttons beside it, in a narrow column (#964). */
+/*
+ * The label of a header and the buttons beside it, in a narrow column (#964). The text is small, as
+ * the sans-serif of some systems is so wide that "Average" would not fit the smallest column.
+ */
 
 @Component({
   imports: [WjGrid],
   template: `
     <wj-grid
       ariaLabel="People"
-      style="width: 40rem; height: 20rem; font: 14px sans-serif"
+      style="width: 40rem; height: 20rem; font: 12px sans-serif"
       [style.direction]="direction()"
       [columns]="columns()"
       [columnGroups]="groups()"
