@@ -241,6 +241,33 @@ describe('legalPlacements', () => {
     expect(placementsOf('ABCD', 'D', groups, 'ACD')).toEqual([before('A'), after('A'), null]);
   });
 
+  describe('a gap whose only legal place is among its hidden columns (#987)', () => {
+    it('crosses a kept group whose last column is hidden, at the end of the side', () => {
+      const groups = groupsOf('ABC', { B: 'g', C: 'g' }, 'g');
+
+      expect(placementsOf('ABC', 'A', groups, 'AB')).toEqual([null, after('C')]);
+    });
+
+    it('crosses a kept group whose first column is hidden, at the start of the side', () => {
+      const groups = groupsOf('ABC', { A: 'g', B: 'g' }, 'g');
+
+      expect(placementsOf('ABC', 'C', groups, 'BC')).toEqual([before('A'), null]);
+    });
+
+    it('goes between two kept groups whose edges there are hidden', () => {
+      const groups = groupsOf('ABCDE', { B: 'g', C: 'g', D: 'h', E: 'h' }, 'g,h');
+
+      expect(placementsOf('ABCDE', 'A', groups, 'ABE')).toEqual([null, after('C'), after('E')]);
+    });
+
+    it('never lands next to a hidden column of another side', () => {
+      const groups = groupsOf('CABD', { A: 'g', B: 'g' }, 'g');
+      const sides = new Map<string, WjGridPin>([['C', 'end']]);
+
+      expect(placementsOf('CABD', 'D', groups, 'BD', sides)).toEqual([before('A'), null]);
+    });
+  });
+
   it('ignores unknown ids', () => {
     const groups = groupsOf('ABCD', { B: 'g', C: 'g' }, 'g');
 
@@ -460,6 +487,31 @@ describe('properties over random orders', () => {
 
           expect(isArranged(result, groups, sides)).toBe(true);
         }
+      }
+    }
+  });
+
+  it('a gap is offered when some place among its hidden columns is legal (#987)', () => {
+    const next = random(987);
+    for (let run = 0; run < 100; run++) {
+      const sides = sidesOf(next);
+      const order = regather(shuffle(declared, next), groups, sides);
+      const shown = new Set(declared.filter(() => next() < 0.6));
+      for (const id of shown) {
+        const side = declared.filter((other) => sides.get(other) === sides.get(id));
+        const shownOrder = (result: readonly string[]): string =>
+          result.filter((other) => shown.has(other) && side.includes(other)).join('');
+        const legal = side
+          .flatMap((anchorId) => [before(anchorId), after(anchorId)])
+          .map((target) => moveBlock(order, [id], target))
+          .filter((result) => isArranged(result, groups, sides));
+
+        const offered = legalPlacements(order, column(id), groups, sides, shown).map(({ target }) =>
+          shownOrder(target ? moveBlock(order, [id], target) : order),
+        );
+
+        expect(offered).toHaveLength(new Set(offered).size);
+        expect(new Set(offered)).toEqual(new Set([order, ...legal].map(shownOrder)));
       }
     }
   });

@@ -143,9 +143,9 @@ export function unitIds(
  * The places a unit can go, in logical order, its own place included (D4, D5). Each gap between
  * two shown columns of the unit's side, outside the unit, and each end, is one placement. Towards
  * the end of the unit's own place a gap tries `after` its previous column first, towards the start
- * `before` its next one, and falls back to the other; a gap where neither leaves the order
- * arranged is left out. Empty when the unit's origin column is not shown. `order` must be
- * arranged.
+ * `before` its next one, and falls back to the other, then to the places among its hidden columns
+ * (#987); a gap where none leaves the order arranged is left out. Empty when the unit's origin
+ * column is not shown. `order` must be arranged.
  */
 export function legalPlacements(
   order: readonly string[],
@@ -161,18 +161,18 @@ export function legalPlacements(
   const moving = new Set(ids);
   const side = sideKey(sides, ids[0]);
   const first = order.indexOf(ids[0]);
-  const outside = order.filter(
-    (id) => shownIds.has(id) && !moving.has(id) && sideKey(sides, id) === side,
-  );
+  const sequence = sideSequence(order, groups, sides, side).filter((id) => !moving.has(id));
+  const outside = sequence.filter((id) => shownIds.has(id));
   const own = outside.filter((id) => order.indexOf(id) < first).length;
   const placements: Placement[] = [];
   for (let gap = 0; gap <= outside.length; gap++) {
     const previous = outside[gap - 1] ?? null;
     const next = outside[gap] ?? null;
-    const target =
-      gap === own
-        ? null
-        : legalTarget(order, ids, candidates(previous, next, gap > own), groups, sides);
+    const targets = [
+      ...candidates(previous, next, gap > own),
+      ...hiddenCandidates(sequence, previous, next),
+    ];
+    const target = gap === own ? null : legalTarget(order, ids, targets, groups, sides);
     if (gap === own || target) {
       placements.push({ target, previous, next });
     }
@@ -298,6 +298,20 @@ function candidates(
   const after: MoveTarget[] = previous === null ? [] : [{ anchorId: previous, side: 'after' }];
   const before: MoveTarget[] = next === null ? [] : [{ anchorId: next, side: 'before' }];
   return towardsEnd ? [...after, ...before] : [...before, ...after];
+}
+
+/** The targets next to the hidden columns of a gap: a kept group can end at one of them. */
+function hiddenCandidates(
+  sequence: readonly string[],
+  previous: string | null,
+  next: string | null,
+): MoveTarget[] {
+  const start = previous === null ? 0 : sequence.indexOf(previous) + 1;
+  const end = next === null ? sequence.length : sequence.indexOf(next);
+  return sequence.slice(start, end).flatMap((anchorId): MoveTarget[] => [
+    { anchorId, side: 'before' },
+    { anchorId, side: 'after' },
+  ]);
 }
 
 /** The first candidate whose move leaves the order arranged, or `null`. */
