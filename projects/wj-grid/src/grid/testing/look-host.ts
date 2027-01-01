@@ -61,7 +61,7 @@ import { type Person, people } from './people';
 export class LookHost {
   api!: WjGridApi<Person>;
   readonly isGrouped = signal(false);
-  /** Whether the city is in a group that is closed. */
+  /** Whether the age and the city are in a group, which is closed: the city is not shown. */
   readonly hasColumnGroup = signal(false);
   protected readonly SELECTED = 2;
   protected readonly notes = [0, 2].map((rowKey) => ({ rowKey, columnId: 'city', text: 'Check' }));

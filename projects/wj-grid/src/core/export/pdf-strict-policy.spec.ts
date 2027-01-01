@@ -11,13 +11,24 @@ import { rowOf, tableOf } from './xlsx-files.testing';
 const NONCE = 'grid';
 const POLICY = `default-src 'none'; script-src 'self' 'nonce-${NONCE}'`;
 
-type StrictWindow = Window & typeof globalThis & { wjGridPdf: typeof wjGridPdf };
+type StrictWindow = Window &
+  typeof globalThis & {
+    wjGridPdf: typeof wjGridPdf;
+    /** What the policy has stopped, from the first script on. */
+    violations: readonly string[];
+  };
 
 /** A page that runs the scripts of its own server alone, with the function that writes the file. */
 async function strictPage(): Promise<StrictWindow> {
   const frame = document.createElement('iframe');
   frame.srcdoc = `<!doctype html>
     <meta http-equiv="Content-Security-Policy" content="${POLICY}">
+    <script nonce="${NONCE}">
+      window.violations = [];
+      document.addEventListener('securitypolicyviolation', ({ effectiveDirective }) =>
+        violations.push(effectiveDirective),
+      );
+    </script>
     <script type="module" nonce="${NONCE}">
       import { wjGridPdf } from '/projects/wj-grid/src/core/export/pdf.ts';
       window.wjGridPdf = wjGridPdf;
@@ -29,15 +40,6 @@ async function strictPage(): Promise<StrictWindow> {
   return page()!;
 }
 
-/** What the policy of a page stops from now on. */
-function violationsOf({ document }: StrictWindow): readonly string[] {
-  const violations: string[] = [];
-  document.addEventListener('securitypolicyviolation', ({ effectiveDirective }) =>
-    violations.push(effectiveDirective),
-  );
-  return violations;
-}
-
 const requestsOf = ({ performance }: StrictWindow): number =>
   performance.getEntriesByType('resource').length;
 
@@ -47,7 +49,6 @@ const table: WjGridTable = tableOf(TEXTS.map((text) => rowOf([{ text }])));
 describe('a PDF on a page with a strict policy', () => {
   it('is written in Polish and in Arabic, with no violation and no request', async () => {
     const page = await strictPage();
-    const violations = violationsOf(page);
     const requests = requestsOf(page);
 
     const file = await page.wjGridPdf(table, { title: TEXTS[0] });
@@ -55,14 +56,13 @@ describe('a PDF on a page with a strict policy', () => {
     const { title, pages } = await readPdf(file);
     expect(title).toBe(TEXTS[0]);
     expect(pages[0].tags).toEqual(expect.arrayContaining(TEXTS.map((text) => `    TD ${text}`)));
-    expect(violations).toEqual([]);
+    expect(page.violations).toEqual([]);
     expect(requestsOf(page)).toBe(requests);
   });
 
   it('would have shown a request that the policy stops', async () => {
     const page = await strictPage();
-    const violations = violationsOf(page);
     await expect(page.fetch('/favicon.ico')).rejects.toThrow();
-    await vi.waitFor(() => expect(violations).toEqual(['connect-src']));
+    await vi.waitFor(() => expect(page.violations).toEqual(['connect-src']));
   });
 });

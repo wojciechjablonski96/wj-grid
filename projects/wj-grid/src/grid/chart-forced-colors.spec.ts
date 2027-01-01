@@ -21,9 +21,18 @@ const colorsOf = (selector: string, property: 'fill' | 'stroke' | 'color'): read
   ...new Set(all(selector).map((element) => getComputedStyle(element)[property])),
 ];
 
+/** The commands of the first marker in a path, without its numbers: the shape, wherever it is. */
+const shapeOf = (mark: Element): string =>
+  mark
+    .getAttribute('d')!
+    .replace(/[^a-z]/gi, '')
+    .slice(1)
+    .split('M')[0];
+
 // Only Chromium lets a test ask for forced colours.
 describe.skipIf(server.browser !== 'chromium')('a chart in forced colours', () => {
-  beforeEach(forceColors);
+  // The dark ones: a text that no style colours is black, as the texts of the light ones are.
+  beforeEach(() => forceColors('dark'));
 
   const everyEdgeAndText = (): void => {
     const text = systemColor('CanvasText');
@@ -52,9 +61,9 @@ describe.skipIf(server.browser !== 'chromium')('a chart in forced colours', () =
 
   it('keeps the series apart by the shape of their marks', async () => {
     await drawnChart((host) => host.type.set('lines'));
-    const shapes = all('.legend .mark').map((mark) => mark.getAttribute('d'));
+    const shapes = all('svg.drawing .mark.fill').map(shapeOf);
     expect(new Set(shapes).size).toBe(2);
-    expect(all('svg.drawing .mark.fill')).toHaveLength(2);
+    expect(all('.legend .mark').map(shapeOf)).toEqual(shapes);
   });
 
   it('has a frame around the place that is pointed at', async () => {
