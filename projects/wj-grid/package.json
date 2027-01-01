@@ -1,7 +1,7 @@
 {
   "name": "@wojciechjablonski/grid-angular",
   "version": "1.0.0",
-  "description": "A data grid for Angular: virtual scrolling, accessible by construction, themeable, translatable.",
+  "description": "Angular data grid with sorting, filters, grouping, pivot, editing, charts and Excel export. Built on signals, keyboard first, fast with 100,000 rows.",
   "license": "MIT",
   "author": "Wojciech Jablonski",
   "homepage": "https://wojciechjablonski96.github.io/wj-grid/",
@@ -15,10 +15,24 @@
   },
   "keywords": [
     "angular",
+    "angular-component",
+    "angular-grid",
+    "angular-table",
     "data-grid",
+    "datagrid",
+    "data-table",
+    "datatable",
     "grid",
     "table",
-    "accessible"
+    "tree-grid",
+    "pivot-table",
+    "editable-table",
+    "virtual-scroll",
+    "excel-export",
+    "signals",
+    "accessibility",
+    "a11y",
+    "wcag"
   ],
   "peerDependencies": {
     "@angular/common": "^21.0.0 || ^22.0.0",
