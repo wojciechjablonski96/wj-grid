@@ -208,8 +208,8 @@ const REMOTE_PROBLEMS = {
   rowFilter:
     '"rowFilter" does nothing with "remote", as a server cannot run it; send it as params.',
   groupBy: '"groupBy" with "remote" needs "loadGroups", as the grid has only some of the rows.',
-  parentId:
-    '"parentId" does nothing with wjGridRemoteRows; read the rows of a tree with wjGridRemoteTree.',
+  parentIdOfRows: parentIdWith('wjGridRemoteRows'),
+  parentIdOfPivot: parentIdWith('wjGridRemotePivot'),
   treeParents:
     'wjGridRemoteTree needs "rowId" and "parentId"; only the top rows are shown, as a list.',
   lazyChildren:
@@ -218,8 +218,20 @@ const REMOTE_PROBLEMS = {
     'with "remote" and "growWithRows" the grid shows the first rows only; add a wj-grid-paginator.',
   noHeight:
     'a grid with "remote" and no paginator needs a height, or it would read every row; it stops here.',
-  noTotal: 'the paginator needs the "total" of the answers of "load"; it counts the rows loaded.',
+  noTotalOfRows: noTotalOf('load'),
+  noTotalOfGroups: noTotalOf('loadGroups'),
+  noTotalOfPivot: noTotalOf('loadPivot'),
 } as const;
+
+/** `parentId` with rows that this function made, which are no tree. */
+function parentIdWith(maker: string): string {
+  return `"parentId" does nothing with ${maker}; read the rows of a tree with wjGridRemoteTree.`;
+}
+
+/** A paginator, and answers of this function of the app without a total. */
+function noTotalOf(load: string): string {
+  return `the paginator needs the "total" of the answers of "${load}"; it counts what is loaded.`;
+}
 
 /** Logs `message` the first time `key` is seen. */
 type WarnOnce = (key: string, message: string) => void;

@@ -461,7 +461,7 @@ export class RemoteLink<T> {
           this.warnOnce('growWithRows');
         }
       } else if (count !== null && count.total === undefined && !isOnlyTotals(count.view)) {
-        this.warnOnce('noTotal');
+        this.warnOnce(noTotalIn(count.view));
       }
     });
   }
@@ -471,7 +471,7 @@ export class RemoteLink<T> {
       this.warnOnce('treeParents');
     }
     if (this.inputs.parentId() && !port.isTree) {
-      this.warnOnce('parentId');
+      this.warnOnce(port.canPivot ? 'parentIdOfPivot' : 'parentIdOfRows');
     }
     if (this.inputs.lazyChildren()) {
       this.warnOnce('lazyChildren');
@@ -482,6 +482,14 @@ export class RemoteLink<T> {
 /** Whether a pivot has no groups, so no pages either. */
 function isOnlyTotals({ pivot, groupBy }: RemoteView): boolean {
   return pivot !== null && groupBy.length === 0;
+}
+
+/** The warning of an answer without a total, by the function of the app that gives such answers. */
+function noTotalIn({ pivot, groupBy }: RemoteView): RemoteProblem {
+  if (pivot !== null) {
+    return 'noTotalOfPivot';
+  }
+  return groupBy.length > 0 ? 'noTotalOfGroups' : 'noTotalOfRows';
 }
 
 /** The last page there is, `Infinity` until an answer to the same question said it. */
