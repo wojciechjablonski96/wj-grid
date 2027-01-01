@@ -12,12 +12,22 @@
     background: var(--wj-grid-row-tint-internal);
   }
 
-  // How far in the label column starts: once for each group around the row, half the column at most.
+  // How far in a label starts at most: half the column. In a narrow one less, so that the padding of
+  // the cell, a button and the start of the text fit: a cell with more padding than width would push
+  // the others of its row out of their columns (#957).
+  :host {
+    --wj-grid-inset-limit-internal: min(
+      var(--wj-grid-label-width-internal) / 2,
+      max(0rem, var(--wj-grid-label-width-internal) - 2 * #{tokens.$cell-padding} - 2.5rem)
+    );
+  }
+
+  // How far in the label column starts: once for each group around the row.
   .sizer > .row,
   .stuck-groups > .row {
     --wj-grid-row-inset-internal: min(
       var(--wj-grid-row-depth-internal) * #{tokens.$row-group-indent},
-      var(--wj-grid-label-width-internal) / 2
+      var(--wj-grid-inset-limit-internal)
     );
   }
 

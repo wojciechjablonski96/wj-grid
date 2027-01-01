@@ -186,7 +186,7 @@
   .row-line.in-tree {
     --wj-grid-line-inset-internal: min(
       var(--wj-grid-row-depth-internal) * #{tokens.$row-group-indent},
-      var(--wj-grid-label-width-internal) / 2
+      var(--wj-grid-inset-limit-internal)
     );
 
     inset-inline-start: calc(

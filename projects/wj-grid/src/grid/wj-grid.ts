@@ -1788,7 +1788,7 @@ export class WjGrid<T = unknown> implements OnInit {
     return Number.isFinite(width) ? width : null;
   });
   /**
-   * The width of that column, or of a card, in rem: the indent takes half of it at most.
+   * The width of that column, or of a card, in rem: the indent takes half of it at most, less in a narrow one.
    *
    * @internal
    */
