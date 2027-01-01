@@ -28,9 +28,18 @@ and by CI (`npm run lint`):
 | `max-depth`                                                 |     3 |
 | `max-params`                                                |     7 |
 | `max-lines-per-function` (blank lines and comments skipped) |   200 |
+| `max-lines` (blank lines and comments skipped)              |   400 |
 | `sonarjs/no-identical-functions`                            |    on |
 
-An exception is one line, with a reason after `--`, right above the code it excuses:
+`max-lines` counts sources and templates, not specs: they have the limit of a function, and their
+length is the number of behaviours they check. The files that were longer when the limit came (#995)
+are in `LONG_FILES` of `eslint.config.js`, each with the length it has. They cannot grow:
+
+- a change that adds to one of them takes as much out of it, usually into a class of its own;
+- a change that makes one shorter lowers its number, and removes it from the list at 400;
+- no number goes up, and no file is added.
+
+An exception of another rule is one line, with a reason after `--`, right above the code it excuses:
 
 ```ts
 // eslint-disable-next-line max-params -- mirrors the browser's own five-argument signature
@@ -144,7 +153,8 @@ Set in `stylelint.config.js`, checked by `npm run lint`:
 
 ## Specs
 
-The measured rules apply to the specs as well (#439). A spec reads as a list of behaviours:
+The measured rules but `max-lines` apply to the specs as well (#439). A spec reads as a list of
+behaviours:
 
 - **One top-level `describe` per topic.** When a file covers a unit with several topics, each
   topic is its own top-level block titled `'<unit>: <topic>'` (`'WjGrid focus: Tab stop'`), not
@@ -167,8 +177,7 @@ The measured rules apply to the specs as well (#439). A spec reads as a list of 
 
 - A comment says _why_: a browser quirk, an order dependency, a rule from the WAI-ARIA pattern.
   A comment that says _what_ the next lines do is a missing name.
-- New files aim at 200 to 300 lines. A file above 400 lines is split when a change adds a new job
-  to it, not by this rule alone.
+- New files aim at 200 to 300 lines. Above 400 lines of code lint stops them (`max-lines`).
 - Lines up to 100 columns (Prettier).
 
 ## Before and after

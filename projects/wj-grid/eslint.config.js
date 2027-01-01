@@ -41,6 +41,36 @@ function resizingPart(file, forbidden) {
   };
 }
 
+/** How many lines of code a file may have; comments and blank lines do not count. */
+const MAX_FILE_LINES = 400;
+
+/**
+ * The files that were longer than that when the limit came (#995), each with the length it has.
+ * A number only goes down: a change that makes a file shorter lowers it, and a file that fits the
+ * limit leaves the list. No file is added.
+ * The paths start in the folder of a project: ESLint resolves them from there in the hook before a
+ * commit, and from the root of the repository in `ng lint`.
+ */
+const LONG_FILES = {
+  'src/grid/wj-grid.ts': 2712,
+  'src/grid/wj-grid.html': 1231,
+  'src/grid/dev-warnings.ts': 796,
+  'src/app/bench.ts': 769,
+  'src/features/focus/grid-focus.ts': 733,
+  'src/core/i18n/wj-grid-texts.ts': 667,
+  'src/features/row-moving/row-moving.ts': 589,
+  'src/features/editing/cell-editing.ts': 532,
+  'src/grid/row-model.ts': 529,
+  'src/grid/grid-view.ts': 469,
+  'src/grid/column-model.ts': 432,
+  'src/grid/row-groups.ts': 404,
+  'src/grid/remote-link.ts': 403,
+};
+
+function maxLines(max) {
+  return { 'max-lines': ['error', { max, skipBlankLines: true, skipComments: true }] };
+}
+
 module.exports = defineConfig([
   ...rootConfig,
   {
@@ -80,6 +110,17 @@ module.exports = defineConfig([
       ],
     },
   },
+  // The length of a file (#995). Specs have the limit of a function only: their length is the number
+  // of behaviours they check.
+  {
+    files: ['**/src/**/*.ts', '**/src/**/*.html'],
+    ignores: ['**/*.spec.ts', '**/*.spec.ts/**'],
+    rules: maxLines(MAX_FILE_LINES),
+  },
+  ...Object.entries(LONG_FILES).map(([file, max]) => ({
+    files: [`**/${file}`],
+    rules: maxLines(max),
+  })),
   // Layers (src/README.md, ADR-0007): core/ imports nothing above it; a feature imports only
   // core/ and its own folder; grid/ has no restriction.
   {
