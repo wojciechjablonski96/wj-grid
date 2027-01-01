@@ -1,6 +1,6 @@
 import { server } from 'vitest/browser';
 import type { IconName } from '../core/logic/icon-paths';
-import { forceColors } from './testing/forced-colors';
+import { forceColors, systemColor } from './testing/forced-colors';
 import { frames, gridElement, groupCell, headerCell, settle } from './testing/grid-dom';
 import { iconIn } from './testing/icons';
 import { type SignsHost, showSigns } from './testing/signs-host';
@@ -226,15 +226,6 @@ describe('the handle of a row (#856, D2)', () => {
 
 // Only Chromium lets a test ask for forced colours.
 describe.skipIf(server.browser !== 'chromium')('the signs in forced colours (#856)', () => {
-  function systemColor(name: string): string {
-    const probe = document.createElement('span');
-    probe.style.color = name;
-    document.body.append(probe);
-    const { color } = getComputedStyle(probe);
-    probe.remove();
-    return color;
-  }
-
   it.each<[string, IconName, string]>([
     ['.sort-indicator', 'unsorted', 'CanvasText'],
     ['.filter-mark', 'filter', 'CanvasText'],

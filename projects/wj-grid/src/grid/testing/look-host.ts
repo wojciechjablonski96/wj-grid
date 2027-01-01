@@ -1,9 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
   WjGrid,
   type WjGridApi,
   type WjGridColumn,
+  type WjGridColumnGroup,
   WjGridCombinedFilterBar,
   type WjGridFilters,
   WjGridNotes,
@@ -34,7 +35,8 @@ import { type Person, people } from './people';
       rowSelection="multiple"
       style="height: 20rem; width: 40rem"
       [cellClass]="cellClass"
-      [columns]="columns"
+      [columnGroups]="columnGroups()"
+      [columns]="hasColumnGroup() ? columnsInGroup : columns"
       [groupBy]="isGrouped() ? ['city'] : []"
       [rowId]="rowId"
       [rows]="rows"
@@ -59,6 +61,8 @@ import { type Person, people } from './people';
 export class LookHost {
   api!: WjGridApi<Person>;
   readonly isGrouped = signal(false);
+  /** Whether the age and the city are in a group, which is closed: the city is not shown. */
+  readonly hasColumnGroup = signal(false);
   protected readonly SELECTED = 2;
   protected readonly notes = [0, 2].map((rowKey) => ({ rowKey, columnId: 'city', text: 'Check' }));
   protected readonly rows = people(5);
@@ -68,6 +72,9 @@ export class LookHost {
     age: { conditions: [{ operator: 'lessThan', value: 100 }] },
   };
   protected readonly sort: readonly WjGridSortKey[] = [{ columnId: 'name', direction: 'asc' }];
+  protected readonly columnGroups = computed((): readonly WjGridColumnGroup[] =>
+    this.hasColumnGroup() ? [{ id: 'person', header: 'Person' }] : [],
+  );
   protected readonly columns: readonly WjGridColumn<Person>[] = [
     {
       id: 'name',
@@ -81,6 +88,16 @@ export class LookHost {
     { id: 'city', header: 'City', field: 'city', groupable: true, hideable: true },
     { id: 'number', header: 'Row number', rowNumber: true },
   ];
+  protected readonly columnsInGroup = this.columns.map((column): WjGridColumn<Person> => {
+    switch (column.id) {
+      case 'age':
+        return { ...column, columnGroup: 'person' };
+      case 'city':
+        return { ...column, columnGroup: 'person', showWhen: 'open' };
+      default:
+        return column;
+    }
+  });
 
   /** Asks and never gets an answer. */
   protected readonly slow = wjGridRemoteRows<Person>({

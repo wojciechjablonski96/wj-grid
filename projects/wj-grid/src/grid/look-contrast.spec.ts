@@ -1,6 +1,13 @@
 import { server, userEvent } from 'vitest/browser';
 import { behind, contrast, layered } from './testing/contrast';
-import { cell, chooserButton, gridElement, headerCell, settle } from './testing/grid-dom';
+import {
+  cell,
+  chooserButton,
+  gridElement,
+  groupCell,
+  headerCell,
+  settle,
+} from './testing/grid-dom';
 import { listHandle } from './testing/list-dragging';
 import { type Look, SELECTED_ROW, markCells, showLook } from './testing/look-host';
 import { holdDown } from './testing/real-mouse';
@@ -90,6 +97,21 @@ describe.each(['light', 'dark'])('WjGrid, contrasts of the default look, %s (#85
     const chevron = label.querySelector('.row-group-toggle')!;
     const { color } = getComputedStyle(chevron);
     expect(contrast(color, behind(chevron))).toBeGreaterThanOrEqual(SHAPE);
+  });
+
+  it('the chevron of a group of columns: plain and hovered (#856)', async () => {
+    const { host } = await showLook(scheme);
+    host.hasColumnGroup.set(true);
+    await settle();
+    const chevron = groupCell('Person').querySelector<HTMLElement>('.group-toggle')!;
+    const ofChevron = (): number => {
+      finishTransitions();
+      return contrast(getComputedStyle(chevron).color, behind(chevron));
+    };
+
+    expect(ofChevron()).toBeGreaterThanOrEqual(SHAPE);
+    await hovered(chevron);
+    expect(ofChevron()).toBeGreaterThanOrEqual(SHAPE);
   });
 
   it.each(['Name', 'Age', 'City'])('the header %s: plain and hovered', async (name) => {
