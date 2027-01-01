@@ -210,6 +210,53 @@ describe('rowExchange: the held row (#947)', () => {
   });
 });
 
+describe('rowExchange: the line (#947, D10)', () => {
+  /** What the line in a grid does on its way to another place. */
+  function transitionsOf(line: HTMLElement): string[] {
+    const seen: string[] = [];
+    line.addEventListener('transitionrun', ({ propertyName }) => seen.push(propertyName));
+    return seen;
+  }
+
+  const pointAt = (row: HTMLElement): { clientX: number; clientY: number } => {
+    const { left, top, height } = row.getBoundingClientRect();
+    return { clientX: left + 100, clientY: top + height * 0.8 };
+  };
+
+  it('glides from place to place in the grid that gets the rows', async () => {
+    await setUp();
+    const two = grids()[1];
+    await drag('a', rowOf('d', two), 0.8);
+    const line = lineIn(two)!;
+    const seen = transitionsOf(line);
+
+    await moveTo(pointAt(rowOf('e', two)));
+
+    expect(lineIn(two)).toBe(line);
+    expect(seen).toEqual(['translate']);
+    finishTransitions();
+    const { top, bottom } = line.getBoundingClientRect();
+    expect((top + bottom) / 2).toBeCloseTo(rowOf('e', two).getBoundingClientRect().bottom, 0);
+    await release();
+  });
+
+  it('is at its place at once in the grid of the rows, where they make room', async () => {
+    await setUp((h) => h.one.moveRows.set(true));
+    const one = grids()[0];
+    await drag('a', rowOf('b', one), 0.8);
+    const line = lineIn(one)!;
+    const seen = transitionsOf(line);
+    const { top } = line.getBoundingClientRect();
+
+    await moveTo({ clientX: pointAt(line).clientX, clientY: pointAt(rowOf('c', one)).clientY });
+
+    expect(lineIn(one)).toBe(line);
+    expect(line.getBoundingClientRect().top).toBeGreaterThan(top + 1);
+    expect(seen).toEqual([]);
+    await release();
+  });
+});
+
 describe('rowExchange: dragging (#289, D11)', () => {
   it('gives a row to a place of another grid, whose app is asked', async () => {
     fakeDelays();
@@ -400,8 +447,8 @@ describe('rowExchange: dragging (#289, D11)', () => {
     await setUp((h) => h.two.rows.set(jobs('defghijklmnopqrstuvwxyz')));
     const two = grids()[1];
     await drag('a', two, 0.98);
-    const before = { line: lineIn(two)!.style.top, scrollTop: two.scrollTop };
-    await vi.waitFor(() => expect(lineIn(two)!.style.top).not.toBe(before.line));
+    const before = { line: lineIn(two)!.style.translate, scrollTop: two.scrollTop };
+    await vi.waitFor(() => expect(lineIn(two)!.style.translate).not.toBe(before.line));
     expect(two.scrollTop).toBeGreaterThan(before.scrollTop);
     expect(grids()[0].scrollTop).toBe(0);
     await release();

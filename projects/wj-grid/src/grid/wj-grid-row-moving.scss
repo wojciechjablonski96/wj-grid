@@ -138,6 +138,7 @@
   // With a row of room, so that what is beyond the line shows too.
   .row-line {
     position: absolute;
+    inset-block-start: 0;
     inset-inline: 0;
     z-index: 4; // above a held row
     block-size: 0.125rem;
@@ -148,6 +149,13 @@
 
     @include a11y.forced-colors {
       background: Highlight;
+    }
+  }
+
+  // Rows of another grid: the rows here do not make room, so the line shows the way (#947, D10).
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .row-line.gliding {
+      transition: translate 150ms ease-out;
     }
   }
 
