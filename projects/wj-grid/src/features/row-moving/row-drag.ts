@@ -36,9 +36,12 @@ export class RowDrag extends PointerDrag<DragTarget, RowDragPort> {
     readonly grab: number;
   } | null = null;
 
-  private readonly pointer = signal<ViewportPoint>({ x: 0, y: 0 });
+  private readonly pointer = signal<ViewportPoint>(
+    { x: 0, y: 0 },
+    { equal: (a, b) => a.x === b.x && a.y === b.y },
+  );
 
-  /** Where the pointer of a drag is; another at each frame. */
+  /** Where the pointer of a drag is; a frame in which it stands still changes nothing. */
   readonly point = this.pointer.asReadonly();
 
   private readonly lift: RowLift;

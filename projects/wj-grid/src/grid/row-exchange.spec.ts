@@ -187,6 +187,27 @@ describe('rowExchange: the held row (#947)', () => {
     await release();
     expect(host.events).toEqual(['moved a']);
   });
+
+  it('is at its place outside the grids, and named there', async () => {
+    await setUp((h) => h.one.moveRows.set(true));
+    const [one] = grids();
+    const held = rowOf('a', one);
+    const start = held.getBoundingClientRect().top;
+    await drag('a', rowOf('b', one), 0.8);
+    const { left, bottom } = one.getBoundingClientRect();
+    await moveTo({ clientX: left + 100, clientY: bottom + 10 });
+    finishGlides();
+    finishTransitions();
+    await settle();
+    expect(held.classList).not.toContain('wj-grid-lifted');
+    expect(held.getBoundingClientRect().top).toBeCloseTo(start, 0);
+    expect(document.querySelector('.drag-label')!.textContent).toBe('a');
+    await press('{Escape}');
+    expect(document.querySelector('.drag-label')).toBeNull();
+    expect(held.style.translate).toBe('');
+    await release();
+    expect(host.events).toEqual([]);
+  });
 });
 
 describe('rowExchange: dragging (#289, D11)', () => {

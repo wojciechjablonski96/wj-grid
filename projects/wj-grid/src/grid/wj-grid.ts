@@ -2259,7 +2259,7 @@ export class WjGrid<T = unknown> implements OnInit {
     },
     rows: this.pointerCells,
     drawnRows: {
-      bounds: () => this.pointerCells.scrollingBox(),
+      bounds: () => this.boundsOfRows(),
       dataTop: () => this.dataTop(),
       placeOf: (key) => this.placeOfRow(key),
       drawn: (part) => this.rowMeasure.drawn(part),
@@ -3816,6 +3816,14 @@ export class WjGrid<T = unknown> implements OnInit {
       ? scrolledSpan(this.host).top - (this.dataTop() ?? 0)
       : this.dataScroll.nextTop();
     return past <= 0 ? 0 : past + 1 + this.stuckGroups.height() * this.rootFontSize();
+  }
+
+  /** Where the data rows show, in px of the viewport. */
+  private boundsOfRows(): { top: number; bottom: number } {
+    const { top, bottom } = this.pointerCells.scrollingBox();
+    // Right after the data when that is shorter than the grid, which leaves nothing to stick to.
+    const pinned = this.ownElement('.pinned-rows.bottom')?.getBoundingClientRect().top;
+    return { top, bottom: Math.min(bottom, pinned ?? bottom) };
   }
 
   /** Where a data row is, with its open detail, in rem from the first; `null` when not shown. */

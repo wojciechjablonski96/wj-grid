@@ -101,6 +101,13 @@ describe('WjGrid row drag: the held row (#947, D6)', () => {
     expect(rowOf('n3').getBoundingClientRect().bottom).toBeLessThan(last.top + 1);
   });
 
+  it('stays above the pinned rows that come right after a few rows', async () => {
+    await setUp((h) => h.bottom.set([{ id: 'bottom', team: '' }]));
+    const { top } = gridElement().querySelector('.pinned-row')!.getBoundingClientRect();
+    await grabRow('b', gridElement().getBoundingClientRect().bottom - 5);
+    expect(rowOf('b').getBoundingClientRect().bottom).toBeLessThan(top + 1);
+  });
+
   it('keeps the top of one higher than the view at the top of it', async () => {
     await setUp((h) => h.rowMinHeight.set(({ id }) => (id === 'b' ? 30 : 2.5)));
     const { bottom } = gridElement().querySelector('.header')!.getBoundingClientRect();
