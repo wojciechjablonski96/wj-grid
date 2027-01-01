@@ -1,6 +1,6 @@
 {
   "name": "@wojciechjablonski/grid-angular",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Angular data grid with sorting, filters, grouping, pivot, charts, formulas, editing, Excel and PDF export. Built on signals, with no other library to add.",
   "license": "MIT",
   "author": "Wojciech Jablonski",

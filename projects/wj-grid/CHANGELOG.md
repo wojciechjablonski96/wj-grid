@@ -1,5 +1,55 @@
 # Changelog
 
+## [1.1.0](https://github.com/wojciechjablonski96/wj-grid/compare/v1.0.0...v1.1.0) (2027-01-01)
+
+
+### Features
+
+* a chart of the marked cells ([#938](https://github.com/wojciechjablonski96/wj-grid/issues/938)) ([872d80a](https://github.com/wojciechjablonski96/wj-grid/commit/872d80aa56ff631dbf06ed4919aec857b1ce0f8d))
+* a column is filtered by conditions and values together ([#904](https://github.com/wojciechjablonski96/wj-grid/issues/904)) ([0e7d2e8](https://github.com/wojciechjablonski96/wj-grid/commit/0e7d2e83139d90b9decbbb22cffe4c43231abd8e))
+* a column shows the numbers of the rows ([#902](https://github.com/wojciechjablonski96/wj-grid/issues/902)) ([9878fdc](https://github.com/wojciechjablonski96/wj-grid/commit/9878fdc422237c66c9a652aaaff5631336122670))
+* a dragged column follows the pointer with its values ([#950](https://github.com/wojciechjablonski96/wj-grid/issues/950)) ([5b01843](https://github.com/wojciechjablonski96/wj-grid/commit/5b01843a756d5502a800b9032d316c3480dfdbdd))
+* a dragged row follows the pointer and the others make room ([#954](https://github.com/wojciechjablonski96/wj-grid/issues/954)) ([b6fe138](https://github.com/wojciechjablonski96/wj-grid/commit/b6fe138055010824cdf51d7f01e5cec2e22aa897))
+* a grid shows the notes on its cells ([#911](https://github.com/wojciechjablonski96/wj-grid/issues/911)) ([3318892](https://github.com/wojciechjablonski96/wj-grid/commit/3318892f4f099237ef08fd33769207bef682f465))
+* a group of columns closes with the one around it ([#926](https://github.com/wojciechjablonski96/wj-grid/issues/926)) ([c10b43e](https://github.com/wojciechjablonski96/wj-grid/commit/c10b43eab57296bc61c8f3b3e4fd18d91af4b46b))
+* a language model of the app can sort, filter and group the grid ([#945](https://github.com/wojciechjablonski96/wj-grid/issues/945)) ([b1c8168](https://github.com/wojciechjablonski96/wj-grid/commit/b1c8168e0dfcfae3b14e4d215b145de4c7d423c6))
+* a PDF of the grid ([#942](https://github.com/wojciechjablonski96/wj-grid/issues/942)) ([804578f](https://github.com/wojciechjablonski96/wj-grid/commit/804578f975ef4ec9aeda2797c2ea23d2b0cf0f79))
+* a press on a cell writes its reference in a formula ([#924](https://github.com/wojciechjablonski96/wj-grid/issues/924)) ([f46d1c2](https://github.com/wojciechjablonski96/wj-grid/commit/f46d1c259e0c844d987aae5ef0d2763f539784f4)), refs [#887](https://github.com/wojciechjablonski96/wj-grid/issues/887)
+* a tree whose rows come from a server ([#909](https://github.com/wojciechjablonski96/wj-grid/issues/909)) ([2eff638](https://github.com/wojciechjablonski96/wj-grid/commit/2eff63850e40ff8ab92311642acc84ee3c258012))
+* columns that people calculate from the others ([#918](https://github.com/wojciechjablonski96/wj-grid/issues/918)) ([55f7941](https://github.com/wojciechjablonski96/wj-grid/commit/55f79415b0584e281d9c680e7947958cd37abf54))
+* files, filters and cards of a grid follow its pivot ([#928](https://github.com/wojciechjablonski96/wj-grid/issues/928)) ([5f70f07](https://github.com/wojciechjablonski96/wj-grid/commit/5f70f070c204ae28771748d0896b7373a4cd60a5))
+* formulas in cells are written, copied and filled ([#923](https://github.com/wojciechjablonski96/wj-grid/issues/923)) ([d7746b0](https://github.com/wojciechjablonski96/wj-grid/commit/d7746b0a292eb0574a97186e9b78b20346317324))
+* people choose the rows, columns and values of a pivot ([#929](https://github.com/wojciechjablonski96/wj-grid/issues/929)) ([d8e4800](https://github.com/wojciechjablonski96/wj-grid/commit/d8e48000c1655df9f5413384620a1296f368e7f6)), refs [#888](https://github.com/wojciechjablonski96/wj-grid/issues/888)
+* people write calculated columns in the grid ([#919](https://github.com/wojciechjablonski96/wj-grid/issues/919)) ([fd4f51b](https://github.com/wojciechjablonski96/wj-grid/commit/fd4f51bb3773305589201e8d8003c32e49d9717f))
+* people write notes on the cells of a grid ([#912](https://github.com/wojciechjablonski96/wj-grid/issues/912)) ([7ccdeca](https://github.com/wojciechjablonski96/wj-grid/commit/7ccdecafc3f2669c767564ac38281d3de0aa930a))
+* rows of a server can be read as a pivot ([#931](https://github.com/wojciechjablonski96/wj-grid/issues/931)) ([e336c17](https://github.com/wojciechjablonski96/wj-grid/commit/e336c17a2cc123b970152154f4c7fc93b0bde001))
+* small charts of a series of numbers in cells ([#915](https://github.com/wojciechjablonski96/wj-grid/issues/915)) ([81a9cb8](https://github.com/wojciechjablonski96/wj-grid/commit/81a9cb8d1aeefc0ae59b6f9b883d858699437054))
+* SUM, AVERAGE and COUNT in calculated columns ([#921](https://github.com/wojciechjablonski96/wj-grid/issues/921)) ([5c3517f](https://github.com/wojciechjablonski96/wj-grid/commit/5c3517f65134189eb13a53ea6680054184d67682))
+* the grid draws a pivot ([#927](https://github.com/wojciechjablonski96/wj-grid/issues/927)) ([318dddf](https://github.com/wojciechjablonski96/wj-grid/commit/318dddf900cc6b36ff8fd746e66d81d83e54a54e))
+* the grid finds a text and marks its matches ([#900](https://github.com/wojciechjablonski96/wj-grid/issues/900)) ([3f26828](https://github.com/wojciechjablonski96/wj-grid/commit/3f268282430c3c0987f472a86658bce476dd5959))
+* the grid shows a pivot calculated by a server ([#932](https://github.com/wojciechjablonski96/wj-grid/issues/932)) ([358695d](https://github.com/wojciechjablonski96/wj-grid/commit/358695d67ab6e88906985507603c09a24e2541fe))
+* the line glides in the grid that gets the rows ([#955](https://github.com/wojciechjablonski96/wj-grid/issues/955)) ([ab35c21](https://github.com/wojciechjablonski96/wj-grid/commit/ab35c21470722e84c45811a12110563f8f3d027c)), refs [#947](https://github.com/wojciechjablonski96/wj-grid/issues/947)
+* the notes on cells go into the Excel file ([#913](https://github.com/wojciechjablonski96/wj-grid/issues/913)) ([f74bdda](https://github.com/wojciechjablonski96/wj-grid/commit/f74bddae1c6420cdcacae4303ddd0cdb6bad32cf))
+
+
+### Bug Fixes
+
+* a column can be moved past a kept group with a hidden column at its edge ([#993](https://github.com/wojciechjablonski96/wj-grid/issues/993)) ([f815cbd](https://github.com/wojciechjablonski96/wj-grid/commit/f815cbd339d806650ec02dab49f9cdfe03432dfc))
+* a composition that is cancelled leaves the cell as it was ([#992](https://github.com/wojciechjablonski96/wj-grid/issues/992)) ([6eb57ec](https://github.com/wojciechjablonski96/wj-grid/commit/6eb57ecaafc28d55c619d200f29cd4241fbe93af))
+* a key without a row says how texts are joined ([#977](https://github.com/wojciechjablonski96/wj-grid/issues/977)) ([82e7b55](https://github.com/wojciechjablonski96/wj-grid/commit/82e7b55239a3b2f66f96ad3a0eab6939dc0c5208)), refs [#968](https://github.com/wojciechjablonski96/wj-grid/issues/968)
+* a narrow column of a tree keeps the cells under their headers ([#959](https://github.com/wojciechjablonski96/wj-grid/issues/959)) ([029e24e](https://github.com/wojciechjablonski96/wj-grid/commit/029e24ead7efb2c8a698121164954a42adf6a9cc)), refs [#957](https://github.com/wojciechjablonski96/wj-grid/issues/957)
+* one dialog at a time, and the tooltip follows its cell when rows change ([#999](https://github.com/wojciechjablonski96/wj-grid/issues/999)) ([b9a91f5](https://github.com/wojciechjablonski96/wj-grid/commit/b9a91f556e11c5916381ed95297e13a92b777072))
+* texts for one loaded row and for rows without a name are whole sentences ([#998](https://github.com/wojciechjablonski96/wj-grid/issues/998)) ([f099733](https://github.com/wojciechjablonski96/wj-grid/commit/f0997335ca1fbe3ee4f09a562f9907ca8e955666))
+* the active cell keeps the focus through a sideways scroll ([#958](https://github.com/wojciechjablonski96/wj-grid/issues/958)) ([122bdb2](https://github.com/wojciechjablonski96/wj-grid/commit/122bdb2bcb135cd88b18125fc9ac2385d223032f)), refs [#956](https://github.com/wojciechjablonski96/wj-grid/issues/956)
+* the open groups of a page do not wait for the page before ([#997](https://github.com/wojciechjablonski96/wj-grid/issues/997)) ([454fd43](https://github.com/wojciechjablonski96/wj-grid/commit/454fd43fa5e0a2220c1eec42d721614809716a08))
+* the place of a top row or group of a server counts all the pages ([#994](https://github.com/wojciechjablonski96/wj-grid/issues/994)) ([85067b2](https://github.com/wojciechjablonski96/wj-grid/commit/85067b275d58041f03e7e082e44846a4ee469989))
+* the sort arrow of a header answers to the pointer ([#897](https://github.com/wojciechjablonski96/wj-grid/issues/897)) ([e36b827](https://github.com/wojciechjablonski96/wj-grid/commit/e36b827fd6216baeedea95e8df8696264c96ad2a))
+* the warnings of a server pivot name its own functions ([#979](https://github.com/wojciechjablonski96/wj-grid/issues/979)) ([34c64eb](https://github.com/wojciechjablonski96/wj-grid/commit/34c64eb34b49d823a5a055d7344281d767c39016)), refs [#969](https://github.com/wojciechjablonski96/wj-grid/issues/969)
+* the words of a narrow header stay whole ([#965](https://github.com/wojciechjablonski96/wj-grid/issues/965)) ([a9a72bc](https://github.com/wojciechjablonski96/wj-grid/commit/a9a72bc740f64bfdc5500c6dca8604bb1f34a42a)), refs [#964](https://github.com/wojciechjablonski96/wj-grid/issues/964)
+* totals of a pivot are as wide as their source column ([#933](https://github.com/wojciechjablonski96/wj-grid/issues/933)) ([2aecba2](https://github.com/wojciechjablonski96/wj-grid/commit/2aecba2e62915090f5b88e7205535c5c5a4622cd))
+* two row keys with the same text are warned of where formulas read them ([#976](https://github.com/wojciechjablonski96/wj-grid/issues/976)) ([4b31495](https://github.com/wojciechjablonski96/wj-grid/commit/4b31495304dc8881574cefbfb37c5563db9dfb58)), refs [#967](https://github.com/wojciechjablonski96/wj-grid/issues/967)
+* what is dragged never makes the grid scroll past its end ([#961](https://github.com/wojciechjablonski96/wj-grid/issues/961)) ([d2c4d11](https://github.com/wojciechjablonski96/wj-grid/commit/d2c4d1196a929286390428081f24239b443308aa)), refs [#960](https://github.com/wojciechjablonski96/wj-grid/issues/960)
+
 ## [1.0.0](https://github.com/wojciechjablonski96/wj-grid/compare/v0.3.0...v1.0.0) (2026-12-30)
 
 
