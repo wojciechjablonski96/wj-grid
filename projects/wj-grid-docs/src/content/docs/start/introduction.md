@@ -5,6 +5,15 @@ description: What wj-grid does, what it needs, and what has been checked.
 
 `wj-grid` is a table for Angular applications with many rows or many things to do on them: sort, filter, group, select, edit, export. It is one component, `<wj-grid>`, and a few that go next to it, such as a paginator.
 
+## Where to go next
+
+- [A first grid](../../start/first-grid/): install it, and show some rows.
+- [Columns](../../columns/define/), and [your own content](../../cells/template/) in their cells.
+- [Sort](../../rows/sort/) the rows, and [edit](../../editing/edit/) them.
+- [Rows of a server](../../data/server/), when there are too many to load.
+- [Excel and CSV](../../out/files/) files, to take the rows elsewhere.
+- [The keyboard](../../accessibility/keyboard/): every key, and what it does.
+
 ## What it needs
 
 - Angular 21 or 22 ([which versions, and until when](../../start/stability/#versions-of-angular)). The grid uses signals and works without zone.js.

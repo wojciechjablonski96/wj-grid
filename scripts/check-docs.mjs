@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 
 import { BASE, SITE } from '../projects/wj-grid-docs/address.mjs';
 
-const ATTRIBUTE = /\s(?:href|src)="([^"]*)"/g;
+/** An example that waits for the first one of its page has its address in `data-src`. */
+const ATTRIBUTE = /\s(?:href|src|data-src)="([^"]*)"/g;
 const ID = /\sid="([^"]*)"/g;
 /** A tag with its attributes. The code a page shows has `&lt;` there, so it is none. */
 const TAG = /<([a-z][\w-]*)\s((?:"[^"]*"|[^">])*)>/gi;
@@ -77,7 +78,9 @@ const loadedByStyles = (css) => matchesIn(css, STYLE_ADDRESS);
 
 const loadedByTag = (tag) => {
   const isLoadingLink = tag.name === 'link' && !LOADS_NOTHING.test(tag.valueOf('rel'));
-  const address = isLoadingLink ? tag.valueOf('href') : tag.valueOf('src');
+  const address = isLoadingLink
+    ? tag.valueOf('href')
+    : (tag.valueOf('src') ?? tag.valueOf('data-src'));
   return [address ?? '', ...loadedByStyles(withoutQuotes(tag.valueOf('style') ?? ''))];
 };
 
