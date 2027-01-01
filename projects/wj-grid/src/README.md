@@ -511,8 +511,8 @@ template. Each flow lists who acts, in order.
   2. The render draws the rows around the anchor, and `sync` moves DOM focus.
   3. After the render, it scrolls the anchor back to its place: the grid, or the page with
      `growWithRows`. `RowMeasure.holdAnchor` does it again once the new cards are measured.
-- **Render** (`afterRenderEffect`): it reads the resolved columns, the rendered rows, the layout and
-  the state, then runs `GridFocus.sync`. `sync` gives focus back to the active cell when the grid
+- **Render** (`afterRenderEffect`): it reads the resolved and the rendered columns, the rendered rows, the
+  layout and the state, then runs `GridFocus.sync`. `sync` gives focus back to the active cell when the grid
   held it and a re-render took it away. Inside an open cell it goes back to the last focused
   widget. Then `sync` reveals the active cell when a key asked for it.
 - **Scroll** (`onScroll`): it updates `scrollTop` and `viewportHeight`, from which `RowLayout`
