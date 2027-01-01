@@ -40,6 +40,13 @@ function rows(): HTMLElement[] {
   return Array.from(page.querySelectorAll<HTMLElement>('[role="row"]'));
 }
 
+/** Of the first rows: how many are kept around the view changes with the heights measured before. */
+function firstTexts(): (string | null)[] {
+  return rows()
+    .slice(0, 10)
+    .map((row) => row.textContent);
+}
+
 function check(label: string): Promise<void> {
   const box = Array.from(page.querySelectorAll('label'))
     .find((candidate) => candidate.textContent?.trim() === label)
@@ -88,7 +95,7 @@ describe('Bench', () => {
         o.textContent?.trim(),
       ),
     ).toEqual(['Fixed widths', 'Flexible widths', 'Wrapped text', '100 columns', 'Phone width']);
-    expect(page.querySelectorAll('button').length).toBe(17);
+    expect(page.querySelectorAll('button').length).toBe(19);
     expect(page.querySelector('wj-grid')).not.toBeNull();
   });
 
@@ -184,6 +191,24 @@ describe('Bench', () => {
     expect(page.querySelector('[role=treegrid]')).toBeNull();
   });
 
+  it('measures the tree of a server and leaves the rows as they were', async () => {
+    await measure('Measure sorting', 'sort');
+    const shown = firstTexts();
+    const result = await measure('Measure the tree of a server', 'serverTree');
+    expect(result).toMatch(/one more block [\d.]+ ms$/);
+    expect(page.querySelector('[role=treegrid]')).toBeNull();
+    expect(firstTexts()).toEqual(shown);
+  });
+
+  it('measures a chart and takes it away', async () => {
+    await measure('Measure sorting', 'sort');
+    const headers = page.querySelectorAll('[role="columnheader"]').length;
+    const result = await measure('Measure a chart', 'chart');
+    expect(result).toMatch(/every row of three columns [\d.]+ ms$/);
+    expect(page.querySelector('wj-grid-chart')).toBeNull();
+    expect(page.querySelectorAll('[role="columnheader"]').length).toBe(headers);
+  });
+
   it('measures row details and leaves the rows without', async () => {
     const result = await measure('Measure row details', 'details');
     expect(result).toMatch(/open the first [\d.]+ ms · one more [\d.]+ ms · 2 shown$/);
@@ -230,6 +255,14 @@ describe('Bench', () => {
     expect(page.querySelectorAll('.pinned-rows.bottom .pinned-row').length).toBe(1);
   });
 
+  it('measures a chart with pinned rows too', async () => {
+    await measure('Measure column geometry', 'alignment');
+    await check('With pinned rows');
+    expect(await measure('Measure a chart', 'chart')).toMatch(
+      /every row of three columns [\d.]+ ms$/,
+    );
+  });
+
   it('makes every fifth row 4.5 rem tall', async () => {
     await measure('Measure column geometry', 'alignment');
     const tall = (): number => rows().filter((row) => row.offsetHeight >= 72).length;
@@ -246,6 +279,7 @@ describe('Bench', () => {
       .filter((candidate) => candidate.disabled)
       .map((candidate) => candidate.textContent?.trim());
     expect(disabled).toEqual([
+      'Measure a chart',
       'Measure repeated values',
       'Measure dragging',
       'Measure column geometry',
@@ -268,18 +302,35 @@ describe('Bench', () => {
 /** Read before any spy. */
 const original = GridMeasure.prototype.timeToRender;
 
+function api(): NonNullable<Window['wjGridBench']> {
+  const found = window.wjGridBench;
+  if (!found) throw new Error('No window.wjGridBench');
+  return found;
+}
+
+function gridElement(): HTMLElement {
+  return page.querySelector('wj-grid') as HTMLElement;
+}
+
+/** What `look` finds on the page when each timed write settles, the untimed ones too. */
+async function seenDuring<T>(look: () => T, work: () => Promise<unknown>): Promise<readonly T[]> {
+  const seen: T[] = [];
+  const timed = vi.spyOn(GridMeasure.prototype, 'timeToRender');
+  timed.mockImplementation(async function (this: GridMeasure, ...args) {
+    const time = await original.apply(this, args);
+    seen.push(look());
+    return time;
+  });
+  try {
+    await work();
+  } finally {
+    timed.mockRestore();
+  }
+  return seen;
+}
+
 describe('Bench window API (#271)', () => {
   beforeEach(setUp);
-
-  function api(): NonNullable<Window['wjGridBench']> {
-    const found = window.wjGridBench;
-    if (!found) throw new Error('No window.wjGridBench');
-    return found;
-  }
-
-  function gridElement(): HTMLElement {
-    return page.querySelector('wj-grid') as HTMLElement;
-  }
 
   it('refuses to measure before data is loaded', async () => {
     await expect(api().firstPaint()).rejects.toThrow('wjGridBench: no data loaded');
@@ -291,6 +342,8 @@ describe('Bench window API (#271)', () => {
     await expect(api().switchLayout('cards')).rejects.toThrow('no data loaded');
     await expect(api().quickFilter('alpha')).rejects.toThrow('no data loaded');
     await expect(api().pivot()).rejects.toThrow('no data loaded');
+    await expect(api().chart()).rejects.toThrow('no data loaded');
+    await expect(api().serverTree()).rejects.toThrow('no data loaded');
   });
 
   it('runs one call at a time', async () => {
@@ -472,5 +525,55 @@ describe('Bench window API (#271)', () => {
     expect(window.wjGridBench).toBeDefined();
     fixture.destroy();
     expect(window.wjGridBench).toBeUndefined();
+  });
+});
+
+describe('Bench window API: a chart (#891) and the tree of a server (#885)', () => {
+  beforeEach(setUp);
+
+  it('times a chart of every row, the same each time, and leaves the rows without', async () => {
+    await api().load(200, 8, 'fixed');
+    const before = firstTexts();
+    const chartText = (): string | null | undefined =>
+      page.querySelector('wj-grid-chart:has(svg.drawing)')?.textContent;
+    for (let sample = 0; sample < 2; sample++) {
+      const seen = await seenDuring(chartText, () => api().chart());
+      expect(seen).toEqual([
+        undefined,
+        undefined,
+        expect.stringMatching(/The first \d+ of 200 are shown\./),
+        undefined,
+      ]);
+    }
+    expect(firstTexts()).toEqual(before);
+    expect(page.querySelector('wj-grid-chart')).toBeNull();
+  });
+
+  it('refuses a chart of rows without numbers', async () => {
+    await api().load(200, 1, 'fixed');
+    await expect(api().chart()).rejects.toThrow('wjGridBench: no work measured');
+    expect(page.querySelector('wj-grid-chart')).toBeNull();
+  });
+
+  it('times one more block of a server tree, and leaves the rows without', async () => {
+    await api().load(200, 8, 'fixed');
+    const before = firstTexts();
+    const firstChild = (): string | undefined =>
+      page.querySelector('[role=row][aria-level="2"]')?.textContent?.trim();
+    for (let sample = 0; sample < 2; sample++) {
+      const seen = await seenDuring(firstChild, () => api().serverTree());
+      // The first folder is open: a row says that its rows are asked for, until the block comes.
+      expect(seen.at(-3)).toBe('Loading more rows');
+      expect(seen.at(-2)).toMatch(/^[a-z]+ \d+/);
+    }
+    expect(page.querySelector('[role=treegrid]')).toBeNull();
+    expect(firstTexts()).toEqual(before);
+  });
+
+  it('refuses a server tree that asks for nothing, as in a grid out of view', async () => {
+    await api().load(200, 8, 'fixed');
+    gridElement().style.display = 'none';
+    await expect(api().serverTree()).rejects.toThrow('wjGridBench: no work measured');
+    expect(page.querySelector('[role=treegrid]')).toBeNull();
   });
 });

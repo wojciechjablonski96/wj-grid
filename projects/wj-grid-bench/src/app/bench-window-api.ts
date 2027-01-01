@@ -2,9 +2,11 @@ import { Injector, WritableSignal } from '@angular/core';
 import { WjGridColumn, WjGridLayout, WjGridSortKey } from '@wojciechjablonski/grid-angular';
 
 import type { BenchApi, ScrollCost } from './bench-api';
+import { ChartTarget, sampleChart } from './chart-sample';
 import { forgetSearchedTexts } from './forget-searched-texts';
 import { GridMeasure, MeasureRow, MeasureSizing, afterPaint, collectGarbage } from './grid-measure';
 import { PivotTarget, samplePivot } from './pivot-sample';
+import { ServerTreeTarget, sampleServerTree } from './server-tree-sample';
 import { SHUFFLE_SEED, shuffle } from './shuffle';
 import { SwitchTarget, sampleSwitch } from './switch-sample';
 
@@ -12,7 +14,7 @@ import { SwitchTarget, sampleSwitch } from './switch-sample';
 const DATA_ROW = '.sizer > [role=row]';
 
 /** What the window API drives on the bench page: its grid inputs and the grid element. */
-export interface BenchTarget extends SwitchTarget, PivotTarget {
+export interface BenchTarget extends SwitchTarget, PivotTarget, ChartTarget, ServerTreeTarget {
   readonly rows: WritableSignal<readonly MeasureRow[]>;
   readonly quickFilter: WritableSignal<string>;
   readonly columns: WritableSignal<readonly WjGridColumn<MeasureRow>[]>;
@@ -161,6 +163,16 @@ export class BenchWindowApi implements BenchApi {
 
   pivot(): Promise<number> {
     return this.call({ data: true }, () => samplePivot(this.target, this.measure, this.injector));
+  }
+
+  chart(): Promise<number> {
+    return this.call({ data: true }, () => sampleChart(this.target, this.measure, this.injector));
+  }
+
+  serverTree(): Promise<number> {
+    return this.call({ data: true }, () =>
+      sampleServerTree(this.target, this.measure, this.injector),
+    );
   }
 
   prepareScroll(): Promise<void> {

@@ -78,6 +78,14 @@
       "bar": 500,
       "budget": null
     },
+    "chart.read": {
+      "bar": 100,
+      "budget": null
+    },
+    "serverTree.block": {
+      "bar": 300,
+      "budget": null
+    },
     "wide.firstPaint": {
       "bar": 200,
       "budget": null

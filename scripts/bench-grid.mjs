@@ -164,6 +164,9 @@ const GROUPS = [
     ],
   },
   { load: [WIDE_ROWS, 8, 'fixed'], probes: [timedProbe('pivot.on', 'pivot')] },
+  { load: [WIDE_ROWS, 8, 'fixed'], probes: [timedProbe('chart.read', 'chart')] },
+  // The tree makes its own 10,000 rows from the cells of these.
+  { load: [ROWS, 8, 'fixed'], probes: [timedProbe('serverTree.block', 'serverTree')] },
   {
     load: [WIDE_ROWS, 100, 'wide'],
     probes: [

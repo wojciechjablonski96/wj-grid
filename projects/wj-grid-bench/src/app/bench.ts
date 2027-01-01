@@ -16,28 +16,25 @@ import {
   type WjGridApi,
   type WjGridCalculatedColumn,
   WjGridCalculatedColumns,
+  WjGridChart,
   WjGridColumn,
   WjGridFilters,
   WjGridFind,
   WjGridFormulas,
   type WjGridPivot,
   WjGridPivotPanel,
+  type WjGridRemoteRows,
   WjGridSortKey,
   WjGridRowDetail,
   wjGridChangeRows,
 } from '@wojciechjablonski/grid-angular';
 
-import { BenchWindowApi } from './bench-window-api';
+import { type BenchTarget, BenchWindowApi } from './bench-window-api';
+import { sampleChart } from './chart-sample';
 import { forgetSearchedTexts } from './forget-searched-texts';
 import { FrameStats, GridMeasure, MeasureRow, MeasureSizing } from './grid-measure';
-import {
-  MADE_COLUMN,
-  PivotTarget,
-  preparePivot,
-  removePivot,
-  turnPivotOff,
-  turnPivotOn,
-} from './pivot-sample';
+import { MADE_COLUMN, preparePivot, removePivot, turnPivotOff, turnPivotOn } from './pivot-sample';
+import { sampleServerTree } from './server-tree-sample';
 import { SHUFFLE_SEED, shuffle } from './shuffle';
 import { sampleSwitch } from './switch-sample';
 
@@ -80,7 +77,9 @@ type Measurement =
   | 'find'
   | 'groups'
   | 'pivot'
+  | 'chart'
   | 'tree'
+  | 'serverTree'
   | 'details'
   | 'runs'
   | 'drag'
@@ -117,6 +116,7 @@ function frameText(stats: FrameStats): string {
   imports: [
     WjGrid,
     WjGridCalculatedColumns,
+    WjGridChart,
     WjGridFind,
     WjGridFormulas,
     WjGridPivotPanel,
@@ -142,7 +142,7 @@ export class Bench {
   protected readonly measurements: readonly {
     id: Measurement;
     label: string;
-    /** Whether it needs the header, which cards do not have (#328). */
+    /** Whether it needs the header, or cells to mark, which cards do not have (#328). */
     tableOnly?: boolean;
   }[] = [
     { id: 'scroll', label: 'Measure' },
@@ -154,7 +154,9 @@ export class Bench {
     { id: 'find', label: 'Measure finding' },
     { id: 'groups', label: 'Measure groups' },
     { id: 'pivot', label: 'Measure a pivot' },
+    { id: 'chart', label: 'Measure a chart', tableOnly: true },
     { id: 'tree', label: 'Measure a tree' },
+    { id: 'serverTree', label: 'Measure the tree of a server' },
     { id: 'details', label: 'Measure row details' },
     { id: 'runs', label: 'Measure repeated values', tableOnly: true },
     { id: 'drag', label: 'Measure dragging', tableOnly: true },
@@ -197,10 +199,15 @@ export class Bench {
   protected readonly pivot = signal<WjGridPivot | null>(null);
   /** Its component is there only while its time is taken (#888). */
   protected readonly hasPivot = signal(false);
+  /** There only while its time is taken (#891). */
+  protected readonly hasChart = signal(false);
+  protected readonly isChartOpen = signal(false);
   protected readonly findText = signal('');
   protected readonly groupBy = signal<readonly string[]>([]);
   protected readonly openRowGroups = signal<Readonly<Record<string, boolean>>>({});
   protected readonly parentId = signal<((row: MeasureRow) => number | null) | undefined>(undefined);
+  /** The rows of a server, there only while their time is taken (#885). */
+  protected readonly remote = signal<WjGridRemoteRows<MeasureRow> | undefined>(undefined);
   protected readonly openRows = signal<Readonly<Record<string, boolean>>>({});
   /** Rows have a detail only while that is measured, so the other numbers stay comparable (#287). */
   protected readonly hasRowDetails = signal(false);
@@ -230,7 +237,9 @@ export class Bench {
     find: () => this.measureFind(),
     groups: () => this.measureGroups(),
     pivot: () => this.measurePivot(),
+    chart: () => this.measureChart(),
     tree: () => this.measureTree(),
+    serverTree: () => this.measureServerTree(),
     details: () => this.measureDetails(),
     runs: () => this.measureRuns(),
     drag: () => this.measureDrag(),
@@ -240,32 +249,37 @@ export class Bench {
     switch: () => this.measureSwitch(),
   };
 
+  /** What the samples drive that the page and the driver both take. */
+  private readonly target: BenchTarget = {
+    columns: this.columns,
+    rows: this.rows,
+    sort: this.sort,
+    quickFilter: this.quickFilter,
+    order: this.order,
+    visibility: this.visibility,
+    pinned: this.pinned,
+    tallRows: this.tallRows,
+    cards: this.cards,
+    phone: this.phone,
+    groupBy: this.groupBy,
+    pivot: this.pivot,
+    hasPivot: this.hasPivot,
+    marksCells: this.marksCells,
+    hasChart: this.hasChart,
+    isChartOpen: this.isChartOpen,
+    remote: this.remote,
+    parentId: this.parentId,
+    openRows: this.openRows,
+    grid: () => this.gridElement(),
+  };
+
   /** Exposes the measurement functions to the driver as `window.wjGridBench` (#271). */
   constructor() {
     const view = inject(DOCUMENT).defaultView;
     if (!view) {
       return;
     }
-    view.wjGridBench = new BenchWindowApi(
-      {
-        columns: this.columns,
-        rows: this.rows,
-        sort: this.sort,
-        quickFilter: this.quickFilter,
-        order: this.order,
-        visibility: this.visibility,
-        pinned: this.pinned,
-        tallRows: this.tallRows,
-        cards: this.cards,
-        phone: this.phone,
-        groupBy: this.groupBy,
-        pivot: this.pivot,
-        hasPivot: this.hasPivot,
-        grid: () => this.gridElement(),
-      },
-      this.measure,
-      this.injector,
-    );
+    view.wjGridBench = new BenchWindowApi(this.target, this.measure, this.injector);
     inject(DestroyRef).onDestroy(() => delete view.wjGridBench);
   }
 
@@ -348,6 +362,15 @@ export class Bench {
       await reset();
       await this.rendered();
       times.push(await this.measure.timeToRender(change, this.injector));
+    }
+    return median(times);
+  }
+
+  /** The median of a sample that the driver takes too, which leaves the page as it was. */
+  private async medianSample(sample: () => Promise<number>): Promise<string> {
+    const times: number[] = [];
+    for (let run = 0; run < MEDIAN_RUNS; run++) {
+      times.push(await sample());
     }
     return median(times);
   }
@@ -601,13 +624,7 @@ export class Bench {
    */
   private async measurePivot(): Promise<string> {
     const { columns } = await this.showData();
-    const target: PivotTarget = {
-      columns: this.columns,
-      groupBy: this.groupBy,
-      pivot: this.pivot,
-      hasPivot: this.hasPivot,
-      grid: () => this.gridElement(),
-    };
+    const { target } = this;
     preparePivot(target);
     const pivot = await this.medianTime(
       () => turnPivotOn(target),
@@ -620,6 +637,32 @@ export class Bench {
     this.sort.set([]);
     removePivot(target, columns);
     return `Pivot to next frame (median of 5): pivot ${pivot} ms · sort by a column of it ${sort} ms`;
+  }
+
+  /**
+   * A chart (#891) of every row with three columns, a name and two numbers, from its opening to the
+   * settled end point. Target for 100,000 rows: 100 ms
+   * (docs/designs/wj-grid-891-chart-of-cells.md).
+   */
+  private async measureChart(): Promise<string> {
+    await this.showData();
+    const time = await this.medianSample(() =>
+      sampleChart(this.target, this.measure, this.injector),
+    );
+    return `Chart to next frame (median of 5): every row of three columns ${time} ms`;
+  }
+
+  /**
+   * The tree of a server (#885) with 10,000 rows here in 200 contents, whatever "Rows" says, from the
+   * arrival of one more block to the settled end point. Target: that of a tree, under 300 ms
+   * (docs/designs/wj-grid-271-performance-benchmark.md).
+   */
+  private async measureServerTree(): Promise<string> {
+    await this.showData();
+    const time = await this.medianSample(() =>
+      sampleServerTree(this.target, this.measure, this.injector),
+    );
+    return `Tree of a server to next frame (median of 5): one more block ${time} ms`;
   }
 
   /**

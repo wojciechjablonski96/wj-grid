@@ -161,6 +161,8 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   | `cards` (#328)        | `50000, 8, 'phone', 'cards'`  | `cards.block.*`                                                         |
   | `switch` (#328)       | `50000, 8, 'phone'`           | `switch.toCards`, `switch.toTable`                                      |
   | `pivot` (#888)        | `100000, 8, 'fixed'`          | `pivot.on`                                                              |
+  | `chart` (#891)        | `100000, 8, 'fixed'`          | `chart.read`                                                            |
+  | `serverTree` (#885)   | `50000, 8, 'fixed'`           | `serverTree.block`                                                      |
   | `wide` (#294)         | `100000, 100, 'wide'`         | `wide.firstPaint`, `wide.sort.text.asc`, `wide.block.*`, `wide.inline.*`, `wide.quickFilter.first` |
 
   Measurements:
@@ -180,6 +182,8 @@ baseline stays manual, on the same bench app, with the #258 protocol.
   | `cards.block.*`              | as `scroll.block.*`, on cards not measured before                          | same   |
   | `switch.toCards`, `.toTable` | `cardBelow` written, halfway down the rows → settled end point             | 200 ms |
   | `pivot.on`                   | fields of 48 columns and 500 groups of rows written → settled end point    | 500 ms |
+  | `chart.read`                 | chart opened on every cell of three columns → settled end point            | 100 ms |
+  | `serverTree.block`           | one more block arrived, 10 000 rows in 200 contents → settled end point    | 300 ms |
   | `wide.*`                     | as the measurement of the same name, with 100 000 rows and 100 columns     | same   |
   | `wide.quickFilter.first`     | first word written, no text read before → settled end point                | 1500 ms |
 
