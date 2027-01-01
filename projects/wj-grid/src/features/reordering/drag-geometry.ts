@@ -91,19 +91,25 @@ export class DragGeometry<T> {
 
   /**
    * The viewport x of the left edge of the unit under a pointer at `clientX`. It stays in the visible
-   * box, or in the content when it is wider than the box: past it the grid would get more to scroll.
+   * part of the content, or anywhere in the content when it is wider than the box. Past the content
+   * the grid would get more to scroll, and the unit would keep that room open (#960).
    */
   heldAt(drag: StartedDrag, clientX: number): number {
-    const { scrollLeft, clientWidth } = this.port.host;
+    const content = this.contentSpan(drag);
     const box = this.visibleBox();
-    const underPointer = clientX - drag.grabX;
-    if (drag.unitWidth <= clientWidth) {
-      return clamp(underPointer, box.left, box.right - drag.unitWidth);
-    }
+    const fitsInBox = drag.unitWidth <= this.port.host.clientWidth;
+    const left = fitsInBox ? Math.max(box.left, content.left) : content.left;
+    const right = fitsInBox ? Math.min(box.right, content.right) : content.right;
+    return clamp(clientX - drag.grabX, left, right - drag.unitWidth);
+  }
+
+  /** Where the content is in the viewport, as wide as it was when the drag began. */
+  private contentSpan({ contentWidth }: StartedDrag): Span {
+    const { scrollLeft, clientWidth } = this.port.host;
     // In RTL the content begins at the right edge of the box, and `scrollLeft` is negative past it.
-    const start = this.port.isRtl() ? clientWidth - drag.contentWidth : 0;
-    const contentLeft = box.left + start - scrollLeft;
-    return clamp(underPointer, contentLeft, contentLeft + drag.contentWidth - drag.unitWidth);
+    const start = this.port.isRtl() ? clientWidth - contentWidth : 0;
+    const left = this.visibleBox().left + start - scrollLeft;
+    return { left, right: left + contentWidth };
   }
 
   /** The unit under a pointer at viewport x `clientX`, and what it leaves of the slot. */

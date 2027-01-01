@@ -471,8 +471,10 @@ describe('WjGrid mouse drag: edge scroll', () => {
   it('near the right edge the grid scrolls and the target follows', async () => {
     await setUp(wide);
     const right = grid.getBoundingClientRect().left + grid.clientLeft + grid.clientWidth - 4;
+    // Firefox scrolls by parts of a pixel, and both widths are whole.
+    const end = grid.scrollWidth - grid.clientWidth;
     const cell = await grab('Name', right);
-    await expect.poll(() => grid.scrollLeft).toBe(grid.scrollWidth - grid.clientWidth);
+    await expect.poll(() => grid.scrollLeft).toBeCloseTo(end, 0);
 
     await release(cell, right);
     expect(host.order()).toEqual(['age', 'id', 'city', 'name']);

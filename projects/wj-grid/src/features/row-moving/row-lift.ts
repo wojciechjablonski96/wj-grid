@@ -27,7 +27,11 @@ export class RowLift {
     return this.distance;
   }
 
-  /** It never moves sideways, nor under what sticks at the top or the bottom of the grid. */
+  /**
+   * It never moves sideways, nor past the end of the rows: one higher than the view would make the
+   * grid scroll without end (#960). As far as that allows, it stays clear of what sticks at the top
+   * and the bottom of the grid.
+   */
   place(held: RowAtPointer): void {
     this.held = held;
     const { drawnRows } = this.port;
@@ -37,9 +41,10 @@ export class RowLift {
     if (place === null || dataTop === null) {
       return;
     }
-    const { top, bottom } = drawnRows.bounds();
-    const lowest = bottom - place.height * rem;
-    const seenAt = Math.max(top, Math.min(held.y - held.grab, lowest));
+    const { top, bottom, end } = drawnRows.bounds();
+    const height = place.height * rem;
+    const inView = Math.max(top, Math.min(held.y - held.grab, bottom - height));
+    const seenAt = Math.min(inView, end - height);
     this.distance = seenAt - (dataTop + place.top * rem);
     this.lifted.moveTo(new Set(this.elementsOf(held.key)), `0 ${this.distance}px`);
   }

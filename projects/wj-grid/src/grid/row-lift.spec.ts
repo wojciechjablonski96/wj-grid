@@ -115,6 +115,54 @@ describe('WjGrid row drag: the held row (#947, D6)', () => {
     expect(topOf(rowOf('b'))).toBeCloseTo(bottom, 0);
   });
 
+  it('lets the grid come back to its end when the content stuck out for a moment (#960)', async () => {
+    await setUp((h) => h.rows.set(manyTasks(40)));
+    const grid = gridElement();
+    grid.scrollTop = grid.scrollHeight;
+    await settleFrames();
+    const end = grid.scrollTop;
+    await grabRow('n38', grid.getBoundingClientRect().bottom - 5);
+    const taller = document.createElement('div');
+    taller.style.cssText = `position: absolute; inset-inline-start: 0; inline-size: 1px;
+      inset-block-start: ${grid.scrollHeight}px; block-size: 40px`;
+    grid.append(taller);
+    await expect.poll(() => grid.scrollTop).toBeGreaterThan(end + 20);
+
+    taller.remove();
+
+    await settleFrames();
+    expect(grid.scrollTop).toBeCloseTo(end, 0);
+  });
+
+  it('does not scroll the grid past its end with a row higher than the view (#960)', async () => {
+    await setUp((h) => {
+      h.rows.set(manyTasks(12));
+      h.rowMinHeight.set(({ id }) => (id === 'n2' ? 40 : 2.5));
+    });
+    const grid = gridElement();
+    const height = grid.scrollHeight;
+    await grabRow('n2', grid.getBoundingClientRect().bottom - 5);
+    for (let turn = 0; turn < 40; turn++) {
+      await settleFrames();
+    }
+    expect(grid.scrollHeight).toBe(height);
+  });
+
+  it('follows the pointer below a few rows, with nothing more to scroll (#960)', async () => {
+    await setUp();
+    const grid = gridElement();
+    const { scrollHeight } = grid;
+    const last = Array.from(grid.querySelectorAll('.sizer > [role=row]')).at(-1)!;
+    const end = last.getBoundingClientRect().bottom;
+    const { bottom } = grid.getBoundingClientRect();
+    expect(bottom - end).toBeGreaterThan(40);
+
+    await grabRow('b', bottom - 5);
+
+    expect(rowOf('b').getBoundingClientRect().bottom).toBeGreaterThan(end + 20);
+    expect(grid.scrollHeight).toBe(scrollHeight);
+  });
+
   it('takes its open detail along', async () => {
     await setUp((h) => h.hasDetails.set(true));
     cell(3, 1).querySelector<HTMLElement>('[data-wj-grid-detail-toggle]')!.click();
