@@ -17,9 +17,12 @@
   // the start of the text: a cell with more padding than width would push the others of its row out
   // of their columns (#957).
   :host {
+    --wj-grid-label-room-internal: calc(
+      #{tokens.$cell-padding} + 1.5rem + max(#{tokens.$cell-padding}, 2rem)
+    );
     --wj-grid-inset-limit-internal: min(
       var(--wj-grid-label-width-internal) / 2,
-      max(0rem, var(--wj-grid-label-width-internal) - #{tokens.$cell-padding} - 3.5rem)
+      max(0rem, var(--wj-grid-label-width-internal) - var(--wj-grid-label-room-internal))
     );
   }
 
